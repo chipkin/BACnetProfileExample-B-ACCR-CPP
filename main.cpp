@@ -143,7 +143,7 @@ static const uint32_t SERVICE_SUBSCRIBE_COV = 5;
 // 1. Example + device configuration
 // -----------------------------------------------------------------------------
 static const char* APP_NAME = "BACnet B-ACCR (Access Control Credential Reader) Example - C++";
-static const char* APP_VERSION = "1.1.0";
+static const char* APP_VERSION = "1.1.1";
 
 // The device instance. BACnet requires this to be configurable, so it defaults
 // to 389012 (each profile example in the series has its own default, so several

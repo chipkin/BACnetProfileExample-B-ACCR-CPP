@@ -15,7 +15,7 @@
     "vendorId": 389
   },
   "identity": {
-    "applicationSoftwareVersion": "1.1.0",
+    "applicationSoftwareVersion": "1.1.1",
     "firmwareRevision": "6.0.23.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",
     "objectName": "Chipkin Example B-ACCR",
@@ -222,7 +222,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "1.1.0"
+            "value": "1.1.1"
           }
         },
         "databaseRevision": {

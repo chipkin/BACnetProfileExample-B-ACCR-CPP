@@ -13,7 +13,7 @@ This is a **Blocked Example**, blocked on
   Data Input `Present_Value` as `BACnetAuthenticationFactor(0, 0, ...)`, so every
   read reports Format-Type `0` (`UNDEFINED`), which clause 12.36.4 reserves for
   "no current authentication factor". The customer interface has no way to report
-  the real Format-Type. At this Stack Pin (`6.x` @ `69b6249f`) the only way to set
+  the real Format-Type. At this Stack Pin (`6.x` @ `1e7dffe2b`, v1.1.1) the only way to set
   one is still the test-tool export `BACnetStackTestTool_PushCredentialDataInputFactor`,
   which a customer build does not have and this example does not use.
 - **Also in #3934:** `Update_Time` has whole-second resolution, so two
@@ -29,8 +29,11 @@ This is a **Blocked Example**, blocked on
 
 ## Coverage gaps the test tool still reports
 
-No BTL FAIL remains at this release. The skipped rows are not example gaps:
-8.2.14 / 8.3.16 (Credential Data Input COV rows, ref:
-`chipkin/chipkin-bacnet-testing-tool#234`), 9.22.2.3 (ref:
-`chipkin/chipkin-bacnet-testing-tool#172`) and 9.10.1.4 / .5 / .7 / .11 (ref:
-`chipkin/chipkin-bacnet-testing-tool#733`).
+The full VeriBACnet run at this release (2026-11-02) has no FAIL. Two skipped
+groups are not known to be example gaps:
+
+- 8.2.14 / 8.3.16 (COV notification from the Credential Data Input): the test
+  tool skips them; its own notes point at the stack's COV change detection for
+  this object type, which this example has not confirmed.
+- 9.22.2.3: the test tool needs a writable REAL point, and this example has
+  none.
