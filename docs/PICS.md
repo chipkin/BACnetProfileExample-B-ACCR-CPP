@@ -19,7 +19,7 @@ see [README.md](../README.md).
 | **Product Name** | CAS BACnet Stack Example - B-ACCR |
 | **Product Model Number** | CAS BACnet Stack Example - B-ACCR |
 | **Application Software Version** | 1.1.1 (`APP_VERSION` in `main.cpp`) |
-| **Firmware Revision** | the linked CAS BACnet Stack version (6.0.23.0 at this Stack Pin) |
+| **Firmware Revision** | the linked CAS BACnet Stack version (6.0.23.0 at v1.1.1) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |
 
@@ -30,9 +30,12 @@ Credential Data Input object reporting the last credential presented at the
 door, answers ReadProperty for every required property of every object,
 accepts WriteProperty of `Out_Of_Service` on its four input-family objects,
 pushes changes to subscribers with SubscribeCOV instead of requiring polling,
-and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is the series'
-canonical source for the SubscribeCOV (F-COV) pattern, and a tutorial for
-implementers of the B-ACCR profile.
+obeys a password-checked DeviceCommunicationControl, and is discoverable by
+Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the
+B-ACCR profile, and a Blocked Example: the Credential Data Input's
+`Present_Value` always reports Format-Type `UNDEFINED` ("no credential"),
+because the stack's public API cannot report the real one (stack #3934; see
+`TODO.md`).
 
 ## 2. BACnet standardized device profile (Annex L)
 
@@ -53,11 +56,12 @@ superset of B-GENERAL's, a conformant B-ACCR device also satisfies
 | DS-ACCDI-B | Data Sharing - Access Credential Data Input - B |
 | DM-DDB-B | Device Management - Dynamic Device Binding - B |
 | DM-DOB-B | Device Management - Dynamic Object Binding - B |
+| DM-DCC-B | Device Management - DeviceCommunicationControl - B |
 
 No other BIBBs are supported. In particular this device does **not** support
 DS-RPM-B (ReadPropertyMultiple), DS-WPM-B (WritePropertyMultiple), any alarm
 and event (AE-*) BIBB, scheduling (SCHED-*), trending (T-*), or
-DM-DCC-B (DeviceCommunicationControl).
+DM-RD-B (ReinitializeDevice).
 
 ## 4. Application services supported
 
@@ -68,6 +72,7 @@ DM-DCC-B (DeviceCommunicationControl).
 | SubscribeCOV | no | **yes** |
 | ConfirmedCOVNotification | **yes** | no |
 | UnconfirmedCOVNotification | **yes** | no |
+| DeviceCommunicationControl | no | **yes** |
 | Who-Is | no | **yes** |
 | I-Am | **yes** | - |
 | Who-Has | no | **yes** |
@@ -77,6 +82,11 @@ An unsolicited I-Am is broadcast to the local subnet at start-up, as well as in
 response to Who-Is. A COV notification (confirmed or unconfirmed, per the
 subscription) is sent to a subscriber whenever the subscribed property changes
 and the application reports that change with `BACnetStack_UpdateValue`.
+
+DeviceCommunicationControl requires the password in `DCC_PASSWORD` (`main.cpp`);
+a wrong or missing one is refused SECURITY / password-failure. `enable` and
+`disable-initiation` are accepted; the deprecated `disable` is refused
+service-request-denied. While initiation is disabled no COV notification is sent.
 
 Any other confirmed service - including ReadPropertyMultiple and
 WritePropertyMultiple - is rejected. That rejection is part of the profile
@@ -92,8 +102,7 @@ Segmentation is **supported in both directions**
 12-13 footnote 1: "These properties are required if, and shall be present only
 if, segmentation of any kind is supported" - they are not rows in section 11
 because its generator lists only unconditionally required properties.
-`Max_APDU_Length_Accepted` is 1476 octets, the BACnet/IP maximum. (This section
-used to say `no-segmentation`.)
+`Max_APDU_Length_Accepted` is 1476 octets, the BACnet/IP maximum.
 
 ## 6. Standard object types supported
 
@@ -104,8 +113,8 @@ Input, Credential Data Input). While an object's `Out_Of_Service` is TRUE, its
 12.2.4 and footnote 1 of Tables 12-2, 12-5 and 12-19), and so is the Credential
 Data Input's `Reliability` (Table 12-43 footnote 1): the written value is what
 clients read until `Out_Of_Service` returns to FALSE. The Credential Data
-Input's `Present_Value` is not writable even then - the stack's customer
-interface has no callback that carries a `BACnetAuthenticationFactor` write
+Input's `Present_Value` is not writable even then - the stack's public
+API has no callback that carries a `BACnetAuthenticationFactor` write
 (`TODO.md`). No other property of any object is writable.
 
 | Object type | Instance | Object_Name | Optional properties supported |
@@ -180,7 +189,7 @@ Every object this example creates, and every REQUIRED property of each (per ANSI
 | Database_Revision | Unsigned | stack | no |
 | Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
 
-### Analog Input 1 "Bronze" - REAL, degrees Celsius; starts at 21.5; Present_Value COV-subscribable (F-COV canonical example). COV_Increment 1.0 (required: the object supports COV reporting, cl. 12.2.16)
+### Analog Input 1 "Bronze" - REAL, degrees Celsius; starts at 21.5; Present_Value COV-subscribable. COV_Increment 1.0 (required: the object supports COV reporting, cl. 12.2.16)
 
 | Property | Datatype | Served by | Writable |
 |---|---|---|:---:|
@@ -224,7 +233,7 @@ Every object this example creates, and every REQUIRED property of each (per ANSI
 | State_Text *(optional, enabled)* | BACnetARRAY[N] of CharacterString | app | no |
 | Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
 
-### Credential Data Input 1 "Flax" - Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means "no current authentication factor" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; F-COV canonical example, see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation
+### Credential Data Input 1 "Flax" - Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means "no current authentication factor" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation
 
 | Property | Datatype | Served by | Writable |
 |---|---|---|:---:|

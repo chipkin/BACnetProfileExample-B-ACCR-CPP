@@ -8,7 +8,7 @@
 135-2024 cl. 13.1 / Table 13-1: a COV notification is sent when the monitored value changes
 (by COV_Increment or more, for an Analog Input) or when Status_Flags changes at all. Writing
 Out_Of_Service sets or clears the OUT_OF_SERVICE bit of Status_Flags. For Analog Input 1 and
-Credential Data Input 1, a Peer subscribes (SubscribeCOV, unconfirmed notifications) and then:
+Credential Data Input 1, a client subscribes (SubscribeCOV, unconfirmed notifications) and then:
 
     1. WriteProperty Out_Of_Service TRUE   -> an UnconfirmedCOVNotification for the object
     2. (Analog Input 1) WriteProperty Present_Value 30.0 while out of service -> another one

@@ -43,7 +43,7 @@
       "enabled": ["COV_Increment"],
       "writable": ["Out_Of_Service", "Present_Value"],
       "accepted": ["Event_State"],
-      "note": "REAL, degrees Celsius; starts at 21.5; Present_Value COV-subscribable (F-COV canonical example). COV_Increment 1.0 (required: the object supports COV reporting, cl. 12.2.16)"
+      "note": "REAL, degrees Celsius; starts at 21.5; Present_Value COV-subscribable. COV_Increment 1.0 (required: the object supports COV reporting, cl. 12.2.16)"
     },
     {
       "type": "Binary Input",
@@ -73,7 +73,7 @@
       "enabled": [],
       "writable": ["Out_Of_Service", "Reliability"],
       "accepted": [],
-      "note": "Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means \"no current authentication factor\" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; F-COV canonical example, see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation"
+      "note": "Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means \"no current authentication factor\" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation"
     },
     {
       "type": "Network Port",

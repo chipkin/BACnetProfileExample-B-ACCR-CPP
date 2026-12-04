@@ -33,12 +33,20 @@ per-field note on each saying what to change it to. The device name there is
 only the default: each unit takes its own with `--deviceName` at start-up, as
 it takes its instance with `--deviceID`. That block is the
 authoritative checklist; it is in the source rather than here so it cannot be
-skipped by someone who only reads the code.
+skipped by someone who only reads the code. The full checklist for a new device is
+on bacnetstack.com:
+[New-device checklist](https://bacnetstack.com/documentation/getting-started/new-device-checklist/).
+
+**Change the DeviceCommunicationControl password** - it is the `DCC_PASSWORD`
+constant in `main.cpp` (`olive` in this example). `""` means no password is
+required. The password crosses the wire in plaintext, so it guards against
+accidents, not attackers.
 
 ## Add COV to a new property
 
-This repository is the series' canonical reference for SubscribeCOV (F-COV).
-Follow these three steps, in order, when you add COV to a property:
+Follow these three steps, in order, when you add COV to a property. More:
+[COV, alarms and trends](https://bacnetstack.com/documentation/using-the-stack/cov-alarms-trends/)
+on bacnetstack.com.
 
 1. `BACnetStack_SetPropertySubscribable(deviceInstance, type, instance,
    propertyIdentifier, true)` once at start-up, after the property is
@@ -63,18 +71,14 @@ Follow these three steps, in order, when you add COV to a property:
 > property to monitor - the **server** decides, per object type, per
 > 135-2024 Table 13-1. For most types that is `Present_Value`; for Credential
 > Data Input the standard's own COV column says "if `Update_Time` changes at
-> all, or `Status_Flags` changes at all" - **not** `Present_Value` (verified
-> against the stack's own
-> `BACnetSubscribeCOVProcessor::GetSubscriptionProperty()`, which returns
-> `BACnetPropertyIdentifier::updateTime` for `credentialDataInput` and
-> `presentValue` for everything else).
+> all, or `Status_Flags` changes at all" - **not** `Present_Value`, and the
+> stack follows the table.
 >
 > Calling `SetPropertySubscribable` on Credential Data Input's `Present_Value`
 > instead **compiles, runs, and returns `true`** - and then every client's
 > SubscribeCOV on that object fails with `Error(subscribe-cov): property:
 > not-cov-property`, because the stack is checking a *different* property's
-> subscribable flag than the one that got set. This was confirmed on the wire
-> with a real BACnet client while building this example (see `CHANGELOG.md`). The
+> subscribable flag than the one that got set. The
 > notification *content* is unaffected by this distinction: it still carries
 > `Present_Value` + `Status_Flags` + `Update_Time` - `Update_Time` is only the
 > **trigger condition**, not the only payload field.
@@ -103,7 +107,7 @@ SEQUENCE around them - but `format-type` / `format-class` always come back as
 `0`. **That is a stack gap, and it is why this is a Blocked Example.**
 Format-Type `0` is `UNDEFINED`, which clause 12.36.4 reserves for "there is no
 current authentication factor value read by this object" - so every read
-reports "no credential", and the customer interface gives the application no
+reports "no credential", and the stack's public API gives the application no
 way to report the real format (`simple-number32`). See the banner at the top of
 [README.md](README.md).
 
@@ -115,17 +119,8 @@ Two more required properties need their own explanation:
   unlike the one-field `AuthenticationFactor` above - it carries three
   independently-meaningful fields no single primitive callback can express.
 - **`Update_Time`** is `BACnetTimeStamp`-typed. The stack wraps it from the
-  application's existing **Time** callback - no dedicated callback needed.
-  This is exactly the piece that used to make a CDI's *initial* COV
-  notification incomplete; it is closed at this pin.
-
-Both properties are REQUIRED (cl. 12.36) but are **not yet listed** in the
-stack's `docs/property-profile-reference.md` for the Credential Data Input
-object type - that is why they do not appear as rows in
-[docs/PICS.md](docs/PICS.md)'s generated table even though `main.cpp` serves
-them. It is a documentation gap in the reference the generator reads, not a
-capability gap in this example - see `docs/objects.json`'s note on the
-Credential Data Input entry.
+  application's existing **Time** callback - no dedicated callback needed -
+  so a subscription's *initial* COV notification carries it too.
 
 ## What each object type needs you to serve
 
@@ -139,9 +134,16 @@ infer it:
 | Binary Input | `Present_Value` (Enumerated), `Object_Name` | `Polarity` |
 | Multi-State Input | `Present_Value` (Unsigned), `Object_Name` | `Number_Of_States` |
 | Credential Data Input | `Present_Value` (OctetString, wrapped as AuthenticationFactor), `Object_Name`, `Reliability` (Enumerated) | `Supported_Formats` (dedicated AuthenticationFactorFormat callback), `Update_Time` (Time callback; ALSO the subscribable property - see [Add COV to a new property](#add-cov-to-a-new-property)) |
+| Network Port (BACnet/IP) | `Object_Name`, `IP_Address` and `IP_Subnet_Mask` (Octet String, 4 octets), `BACnet_IP_UDP_Port` (Unsigned) | `BACnet_IP_Mode` (Enumerated), `IP_Default_Gateway`, `Reference_Port` |
 
 `Out_Of_Service` is required on every object above, and writable (DS-WP-B) on
-all four via `SetPropertyBool` / `SetPropertyWritable`.
+the four inputs via `SetPropertyBool` / `SetPropertyWritable`.
+The Network Port is the object people most often get wrong: the stack cannot know
+the host's IP address, so the port reports only the addressing your callbacks
+serve, and the stack builds the port's `MAC_Address` from `IP_Address` and
+`BACnet_IP_UDP_Port`. See
+[Network Port](https://bacnetstack.com/documentation/data-links/bacnet-ip/network-port/)
+on bacnetstack.com.
 
 ## Who serves what: the application or the stack?
 
@@ -178,8 +180,9 @@ rather than against "it looked fine in the explorer":
    (see [Keeping the PICS honest](#keeping-the-pics-honest) below). A ⚠ row is
    a required property nothing serves.
 2. Read **every** property listed for **every** object with a BACnet client,
-   and compare the value against the PICS. `"undefined"`, `no-units` and `0`
-   are the three shapes a missed callback takes.
+   and compare the value against the PICS. An `"Object <type>,<instance>"`
+   placeholder name, `no-units` and `0` are the three shapes a missed callback
+   takes.
 3. **SubscribeCOV on Analog Input 1** (confirmed, then unconfirmed). Confirm
    the *initial* notification arrives immediately with `Present_Value` and
    `Status_Flags`. Press the up/down key on the running device; confirm a
@@ -191,18 +194,21 @@ rather than against "it looked fine in the explorer":
    `Update_Time`. Press up/down again and confirm a change notification for
    the new card.
 5. **WriteProperty** `Out_Of_Service` = `true` on each input-family object;
-   re-read it back as `true`. Confirm a WriteProperty to `Present_Value` (any
-   object) is rejected: no object in this profile has a profile-writable
-   `Present_Value`.
-6. Diff a new object of a type against the existing one of that type. Anything
+   re-read it back as `true`. Confirm a WriteProperty to `Present_Value` is
+   rejected while the object is in service, and accepted while it is out of
+   service (on the Credential Data Input, `Reliability`; its `Present_Value`
+   cannot be written, `TODO.md`).
+6. **DeviceCommunicationControl** with a wrong password is refused SECURITY /
+   `password-failure`; `disable-initiation` with the right one stops the COV
+   notifications of step 3, and `enable` brings them back.
+7. Diff a new object of a type against the existing one of that type. Anything
    that differs and shouldn't is a callback that matched on instance.
 
 ### Keeping the PICS honest
 
 `docs/PICS.md` is partly generated. `docs/objects.json` describes each object
-and who serves which property; the series tool regenerates the object tables
-from it plus the stack's own `docs/property-profile-reference.md` at the
-pinned commit:
+and who serves which property; a tool in the example-series repository regenerates
+the object tables from it and the stack's own property data:
 
 ```bash
 python tools/gen-objects-properties.py BACnetProfileExample-B-ACCR-CPP            # rewrite
@@ -231,6 +237,8 @@ and not in `accepted`, comes out as a ⚠ row - that is a defect, not a feature.
 | App prints *"Failed to bind UDP port 47808"* | Another BACnet program is already using 47808. Stop it, or run with `--port <n>`. |
 | SubscribeCOV to a property other than `Present_Value` on Analog Input 1, or other than `Update_Time` on Credential Data Input 1, is rejected with `not-cov-property` | Correct - a plain SubscribeCOV monitors exactly one property per object type, decided by the stack (135-2024 Table 13-1), not the client. See [Add COV to a new property](#add-cov-to-a-new-property). |
 | A subscription is accepted (initial notification arrives) but no further notifications ever come | You forgot `BACnetStack_UpdateValue` after changing the value - see the "half-wired COV property" warning above. This is the single most common way to build a device that *looks* COV-capable but never actually notifies. |
-| WriteProperty to `Present_Value` is rejected | Correct - no object in this profile has a profile-writable `Present_Value`. Only `Out_Of_Service` is writable, on the four input-family objects. |
+| WriteProperty to `Present_Value` is rejected `write-access-denied` | Correct while the object is in service. Write `Out_Of_Service` TRUE first; then `Present_Value` (on the Credential Data Input, `Reliability`) is writable. The Credential Data Input's `Present_Value` cannot be written even then (`TODO.md`). |
+| DeviceCommunicationControl is refused SECURITY / `password-failure` | The request's password does not match `DCC_PASSWORD` in `main.cpp` (`olive` in this example), or has none. |
+| DeviceCommunicationControl `disable` is refused `service-request-denied` | Correct - the plain `disable` is deprecated at Protocol_Revision 20 and later. Use `disable-initiation`. |
 | Client sends Who-Is but sees no I-Am | Firewall is blocking UDP 47808, or the client and device are on different subnets (Who-Is is a broadcast). Allow the port; test on the same subnet first. |
 | Replies show an unexpected device instance or vendor | Another BACnet device is already answering on this host/port. On Linux/macOS two processes can share the port and both reply; on Windows the example asks for `SO_EXCLUSIVEADDRUSE` (`common/SimpleUDP.cpp`) so this shows up as a bind failure instead. Stop the other device, or use `--port`. |

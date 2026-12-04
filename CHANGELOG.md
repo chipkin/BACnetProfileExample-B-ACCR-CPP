@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- **README** in the series' section order, with links to bacnetstack.com (the
+  B-ACCR profile, each BIBB, building, presets, troubleshooting,
+  DeviceCommunicationControl, the references) and the regenerated profile
+  table. The Blocked Example note lists the third symptom (Credential Data
+  Input 1's `Present_Value` cannot be written while out of service), and the
+  WriteProperty row says plainly what is writable and when. The Build section
+  names the `STACK_OPTION_PROFILE_B_ACCR` preset and what it leaves out.
+- **main.cpp** sections numbered 1..5 by what they do (no section 0); the
+  property-callback, Network Port, COV ("How to make a property
+  COV-subscribable") and run-loop comments link the matching bacnetstack.com
+  pages; a static_assert keeps the Description within 255 octets.
+- **TODO, TUTORIAL, PICS, objects.json, tests/README, AGENTS:** plain words
+  ("the stack's public API"), no private stack links, internal tool runs,
+  history notes or internal stack file names; copy-source notes moved to
+  AGENTS.md. `docs/plan.md` removed.
+
+### Fixed
+
+- **DM-DCC-B, which B-ACCR requires, is implemented** (#10): the
+  DeviceCommunicationControl service is enabled, its callback checks the
+  password (`PasswordAccepted()`, against the `DCC_PASSWORD` constant, `olive`)
+  and a wrong or missing password is refused SECURITY / password-failure. The
+  README, PICS and main.cpp header list it, and `tests/dcc_test.py` checks it.
+- The dead Network Port `APDU_Length` branch in `GetPropertyUnsignedInteger`
+  is removed: the stack answers it.
+- The Get-callback comment no longer says a declined `Object_Name` reads
+  "undefined" (it reads `Object <type>,<instance>`).
 
 ## [1.1.1] - 2026-11-02
 

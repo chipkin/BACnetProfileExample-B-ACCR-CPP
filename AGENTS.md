@@ -10,9 +10,8 @@ A **tutorial** C++ example that implements the BACnet **B-ACCR (Access Control
 Credential Reader)** device profile using the CAS BACnet Stack. It is one of a
 series - one git repo per BACnet profile - and builds on the B-SS (Smart
 Sensor) example by adding WriteProperty (DS-WP-B), SubscribeCOV (DS-COV-B),
-and a Credential Data Input object (DS-ACCDI-B). It is the series' canonical
-source for the SubscribeCOV pattern (F-COV) - if you are implementing COV in
-another example, copy this repo's approach. The top priority is that the code
+a Credential Data Input object (DS-ACCDI-B) and DeviceCommunicationControl
+(DM-DCC-B). It is a **Blocked Example** (stack #3934; see TODO.md). The top priority is that the code
 reads like a tutorial a customer can learn from and copy-paste. Favour clarity
 over cleverness.
 
@@ -23,8 +22,8 @@ This repository is self-contained:
 - `main.cpp` - the example device.
 - `common/` - the shared helper (vendored).
 - `README.md` - what this example is. Keep it short and about THIS example only.
-- `TUTORIAL.md` - how to extend and review the example (including the F-COV
-  SubscribeCOV pattern). Long-form material that would bloat the README
+- `TUTORIAL.md` - how to extend and review the example (including how to make
+  a property COV-subscribable). Long-form material that would bloat the README
   belongs here.
 - `docs/PICS.md` - the Protocol Implementation Conformance Statement. Its
   objects-and-properties section is GENERATED from `docs/objects.json`; do not
@@ -66,19 +65,21 @@ commands above.
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input 1
 AND simulate a new credential presentation on Credential Data Input 1 - both
-fire a COV notification to any subscriber (see "The F-COV pattern" below).
+fire a COV notification to any subscriber (see "The COV pattern" below). The
+DeviceCommunicationControl password is the `DCC_PASSWORD` constant in
+`main.cpp` (`olive`); `tests/dcc_test.py` relies on it.
 
 ## Conventions
 
 - Device is named "Chipkin Example B-ACCR"; objects use the series' colour names; vendor id 389.
 - Implement **only** the services and objects the B-ACCR profile requires - but
   expose **every required property** of each object for Protocol_Revision 30.
-- **The F-COV pattern** (this repo is canonical for it): call
+- **The COV pattern** (other examples in the series copied it from here): call
   `BACnetStack_SetPropertySubscribable` on the property a client will watch,
   bound the subscription table with `BACnetStack_SetCOVSettings`, enable the
   `SubscribeCOV` service, and call `BACnetStack_UpdateValue` every time the
   application changes a subscribable value so the stack evaluates and fires
-  notifications. See the comment block above the calls in `main()`.
+  notifications. See "How to make a property COV-subscribable" in `main()`.
 - Credential Data Input's `Present_Value` is `BACnetAuthenticationFactor`, a
   constructed type - the stack serves it by wrapping the application's
   `GetPropertyOctetString` callback's raw bytes (format-type/class come back
@@ -97,7 +98,8 @@ fire a COV notification to any subscriber (see "The F-COV pattern" below).
 
 ## How to verify a change
 
-There are no unit tests; verification is behavioural:
+Run the Wire Tests (`python tests/run_wire_tests.py --exe <built exe>`) after
+any change. Beyond them, verification is behavioural:
 
 1. Build, then run one instance on a clear UDP port.
 2. With a BACnet client (e.g. the CAS BACnet Explorer, or `bacpypes3`/`BAC0`),
@@ -111,10 +113,25 @@ There are no unit tests; verification is behavioural:
    *initial* notification carries `Present_Value` and `Update_Time`.
 5. **WriteProperty** `Out_Of_Service` on each input-family object and confirm
    it is accepted and reads back; confirm a write to any other property is
-   rejected.
-6. If you changed the objects or their properties, regenerate `docs/PICS.md`
+   rejected while the object is in service.
+6. **DeviceCommunicationControl** with a wrong password is refused SECURITY /
+   password-failure; with `DCC_PASSWORD`, disable-initiation stops COV
+   notifications and enable resumes them.
+7. If you changed the objects or their properties, regenerate `docs/PICS.md`
    (`python tools/gen-objects-properties.py BACnetProfileExample-B-ACCR-CPP` from
    the series root) and confirm no row comes out flagged with ⚠.
+
+## Where the code came from
+
+Copy-source bookkeeping, kept here rather than in the customer-facing files:
+`main.cpp` started from B-SS-CPP (the three sensor objects and the Network
+Port) and was the first example in the series with SubscribeCOV; later
+examples (B-ACC-CPP, B-AACC-CPP and others) copied its COV pattern and its
+Credential Data Input. The DeviceCommunicationControl section and
+`PasswordAccepted()` are B-AAC-CPP's, with the password as a constant (as in
+B-ACC-CPP) rather than a `--dcc-password` option. `tests/discovery_test.py` was
+copied from B-SS-CPP; `tests/dcc_test.py` follows B-AAC-CPP's DCC test, with a
+COV notification as the initiated message.
 
 ## Releasing
 
