@@ -82,10 +82,9 @@ credential reader is started several ways, and its help is checked:
    from Device 389912 with that name (DM-DOB-B).
 3. **Boundaries:** an empty name and a 256-byte name each print a warning and
    keep the default; a 255-byte name (the limit) reads back whole.
-4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`
-   and `--xml`, and not `--dcc-password` (the DeviceCommunicationControl
-   password is the `DCC_PASSWORD` constant in `main.cpp`); with `--xml` the
-   console shows each frame as an XML block.
+4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`,
+   `--dcc-password` and `--xml`; with `--xml` the console shows each frame as
+   an XML block.
 
 ## `out_of_service_test.py` - Present_Value is writable while out of service
 
@@ -120,8 +119,8 @@ after the answer).
 
 B-ACCR requires DM-DCC-B. 135-2024 cl. 16.1.2: with DISABLE_INITIATION the
 device stops initiating messages until a valid ENABLE, and a wrong or missing
-password is answered with an Error SECURITY / PASSWORD_FAILURE. The password is
-`main.cpp`'s `DCC_PASSWORD` (`olive`). A client subscribes (SubscribeCOV,
+password is answered with an Error SECURITY / PASSWORD_FAILURE. The test starts
+the device with `--dcc-password olive`. A client subscribes (SubscribeCOV,
 unconfirmed) to Analog Input 1, because a COV notification is the message this
 device initiates, then:
 

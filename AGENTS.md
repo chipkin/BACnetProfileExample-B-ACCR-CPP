@@ -59,15 +59,16 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBACCR [--port 47808] [--deviceID 389012] [--deviceName "Chipkin Example B-ACCR"]   # Linux/macOS
-.\build\Release\BACnetExampleBACCR.exe [--port 47808] [--deviceID 389012] [--deviceName "Chipkin Example B-ACCR"]   # Windows
+./build/BACnetExampleBACCR [--port 47808] [--deviceID 389012] [--deviceName "Chipkin Example B-ACCR"] [--dcc-password <string>] [--xml]   # Linux/macOS
+.\build\Release\BACnetExampleBACCR.exe [--port 47808] [--deviceID 389012] [--deviceName "Chipkin Example B-ACCR"] [--dcc-password <string>] [--xml]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input 1
 AND simulate a new credential presentation on Credential Data Input 1 - both
 fire a COV notification to any subscriber (see "The COV pattern" below). The
-DeviceCommunicationControl password is the `DCC_PASSWORD` constant in
-`main.cpp` (`olive`); `tests/dcc_test.py` relies on it.
+DeviceCommunicationControl password is set with `--dcc-password` (default `""`,
+no password required); `tests/dcc_test.py` starts the example with
+`--dcc-password olive`.
 
 ## Conventions
 
@@ -115,7 +116,7 @@ any change. Beyond them, verification is behavioural:
    it is accepted and reads back; confirm a write to any other property is
    rejected while the object is in service.
 6. **DeviceCommunicationControl** with a wrong password is refused SECURITY /
-   password-failure; with `DCC_PASSWORD`, disable-initiation stops COV
+   password-failure; with the `--dcc-password` password, disable-initiation stops COV
    notifications and enable resumes them.
 7. If you changed the objects or their properties, regenerate `docs/PICS.md`
    (`python tools/gen-objects-properties.py BACnetProfileExample-B-ACCR-CPP` from
@@ -127,9 +128,8 @@ Copy-source bookkeeping, kept here rather than in the customer-facing files:
 `main.cpp` started from B-SS-CPP (the three sensor objects and the Network
 Port) and was the first example in the series with SubscribeCOV; later
 examples (B-ACC-CPP, B-AACC-CPP and others) copied its COV pattern and its
-Credential Data Input. The DeviceCommunicationControl section and
-`PasswordAccepted()` are B-AAC-CPP's, with the password as a constant (as in
-B-ACC-CPP) rather than a `--dcc-password` option. `tests/discovery_test.py` was
+Credential Data Input. The DeviceCommunicationControl section and its
+`--dcc-password` option are B-AAC-CPP's. `tests/discovery_test.py` was
 copied from B-SS-CPP; `tests/dcc_test.py` follows B-AAC-CPP's DCC test, with a
 COV notification as the initiated message.
 

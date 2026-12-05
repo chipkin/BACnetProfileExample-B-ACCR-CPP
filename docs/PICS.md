@@ -83,8 +83,8 @@ response to Who-Is. A COV notification (confirmed or unconfirmed, per the
 subscription) is sent to a subscriber whenever the subscribed property changes
 and the application reports that change with `BACnetStack_UpdateValue`.
 
-DeviceCommunicationControl requires the password in `DCC_PASSWORD` (`main.cpp`);
-a wrong or missing one is refused SECURITY / password-failure. `enable` and
+DeviceCommunicationControl requires the password set at start-up with
+`--dcc-password` (none by default: any request is accepted); a wrong or missing one is refused SECURITY / password-failure. `enable` and
 `disable-initiation` are accepted; the deprecated `disable` is refused
 service-request-denied. While initiation is disabled no COV notification is sent.
 

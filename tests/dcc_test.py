@@ -5,8 +5,8 @@
 
     python3 tests/dcc_test.py [--exe build/BACnetExampleBACCR] [--port 47812]
 
-B-ACCR requires DM-DCC-B (135-2024 Annex L.7). The password is main.cpp's DCC_PASSWORD
-constant ("olive"). Cl. 16.1.2: with DISABLE_INITIATION "the responding BACnet-user shall
+B-ACCR requires DM-DCC-B (135-2024 Annex L.7). The test starts the reader with
+--dcc-password olive (the default is "", no password required). Cl. 16.1.2: with DISABLE_INITIATION "the responding BACnet-user shall
 discontinue the initiation of messages" until a valid DCC ENABLE; and "If the 'Password'
 parameter is invalid or absent when a password is required ... an Error-PDU with 'Error
 Class' = SECURITY and 'Error Code' = PASSWORD_FAILURE shall be issued." A client
@@ -35,7 +35,7 @@ from discovery_test import parser  # noqa: E402  (this example's options)
 from out_of_service_cov_test import (OUT_OF_SERVICE, SUBSCRIBER_PROCESS_IDENTIFIER,  # noqa: E402
                                      is_notification, subscribe_cov)
 
-PASSWORD = "olive"                # main.cpp DCC_PASSWORD
+PASSWORD = "olive"                # passed to the reader as --dcc-password
 SECURITY_PASSWORD_FAILURE = (alarm.ERROR_CLASS_SECURITY, alarm.ERROR_CODE_PASSWORD_FAILURE)
 ANALOG_INPUT = wiretest.OBJECT_TYPE_ANALOG_INPUT
 QUIET_WAIT = 3.0                  # seconds without a notification that count as "none sent"
@@ -97,7 +97,7 @@ def run(client, port):
 
 def main():
     args = parser().parse_args()
-    reader = wiretest.start(args.exe, ["--port", args.port], "B-ACCR")
+    reader = wiretest.start(args.exe, ["--port", args.port, "--dcc-password", PASSWORD], "B-ACCR")
     client = wiretest.Client(retries=1)
     try:
         run(client, args.port)

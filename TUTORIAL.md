@@ -37,9 +37,9 @@ skipped by someone who only reads the code. The full checklist for a new device 
 on bacnetstack.com:
 [New-device checklist](https://bacnetstack.com/documentation/getting-started/new-device-checklist/).
 
-**Change the DeviceCommunicationControl password** - it is the `DCC_PASSWORD`
-constant in `main.cpp` (`olive` in this example). `""` means no password is
-required. The password crosses the wire in plaintext, so it guards against
+**Set the DeviceCommunicationControl password** - start the example with
+`--dcc-password <string>`; the default `""` means no password is required. In
+your product, set it from your own configuration. The password crosses the wire in plaintext, so it guards against
 accidents, not attackers.
 
 ## Add COV to a new property
@@ -238,7 +238,7 @@ and not in `accepted`, comes out as a ⚠ row - that is a defect, not a feature.
 | SubscribeCOV to a property other than `Present_Value` on Analog Input 1, or other than `Update_Time` on Credential Data Input 1, is rejected with `not-cov-property` | Correct - a plain SubscribeCOV monitors exactly one property per object type, decided by the stack (135-2024 Table 13-1), not the client. See [Add COV to a new property](#add-cov-to-a-new-property). |
 | A subscription is accepted (initial notification arrives) but no further notifications ever come | You forgot `BACnetStack_UpdateValue` after changing the value - see the "half-wired COV property" warning above. This is the single most common way to build a device that *looks* COV-capable but never actually notifies. |
 | WriteProperty to `Present_Value` is rejected `write-access-denied` | Correct while the object is in service. Write `Out_Of_Service` TRUE first; then `Present_Value` (on the Credential Data Input, `Reliability`) is writable. The Credential Data Input's `Present_Value` cannot be written even then (`TODO.md`). |
-| DeviceCommunicationControl is refused SECURITY / `password-failure` | The request's password does not match `DCC_PASSWORD` in `main.cpp` (`olive` in this example), or has none. |
+| DeviceCommunicationControl is refused SECURITY / `password-failure` | The request's password does not match the one given with `--dcc-password`, or has none. |
 | DeviceCommunicationControl `disable` is refused `service-request-denied` | Correct - the plain `disable` is deprecated at Protocol_Revision 20 and later. Use `disable-initiation`. |
 | Client sends Who-Is but sees no I-Am | Firewall is blocking UDP 47808, or the client and device are on different subnets (Who-Is is a broadcast). Allow the port; test on the same subnet first. |
 | Replies show an unexpected device instance or vendor | Another BACnet device is already answering on this host/port. On Linux/macOS two processes can share the port and both reply; on Windows the example asks for `SO_EXCLUSIVEADDRUSE` (`common/SimpleUDP.cpp`) so this shows up as a bind failure instead. Stop the other device, or use `--port`. |

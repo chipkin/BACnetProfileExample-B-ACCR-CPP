@@ -54,7 +54,7 @@ with **SubscribeCOV** instead of making every client poll, and obeys
 
 > **Versions:** this document describes **example v1.1.1**, built and verified
 > against **CAS BACnet Stack 6.0.23** (`6.x` @ `1e7dffe2b`), at
-> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.6.1**.
+> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.7.0**.
 > Running the example prints all three - if what it prints disagrees with this
 > line, trust the program and check `CHANGELOG.md`.
 
@@ -144,9 +144,10 @@ None of the simulation is BACnet code:
 
 ### Communication control (DM-DCC-B)
 
-DeviceCommunicationControl is password-checked: `PasswordAccepted()` in
-`main.cpp` compares the request's password with the `DCC_PASSWORD` constant
-(`olive` in this example; change it before you ship). The stack runs the
+DeviceCommunicationControl is password-checked: the callback in `main.cpp`
+compares the request's password with the one set at start-up
+(`CASExampleHelper::PasswordMatches()`), set with `--dcc-password` (none by
+default: any request is accepted). The stack runs the
 enable/disable state machine and the optional re-enable timer. At
 Protocol_Revision 30 the stack refuses the deprecated plain `disable` with
 `service-request-denied`; use `disable-initiation`.
@@ -183,7 +184,7 @@ These seven are what the B-ACCR profile requires.
 | ReadProperty | Responds to property reads (DS-RP-B). |
 | WriteProperty | `Out_Of_Service` on the four input objects (DS-WP-B). While an object is out of service, also its substitute value: `Present_Value` on Analog, Binary and Multi-State Input 1, `Reliability` on Credential Data Input 1. Anything else is refused. |
 | SubscribeCOV | Confirmed and unconfirmed subscriptions to Analog Input 1's `Present_Value` (its `COV_Increment` is 1.0) and Credential Data Input 1's `Update_Time` (DS-COV-B); both notifications carry `Present_Value`. See [TUTORIAL.md](TUTORIAL.md#add-cov-to-a-new-property) for why the subscribed property differs per object type. |
-| DeviceCommunicationControl | `enable` and `disable-initiation`, with the `DCC_PASSWORD` password (DM-DCC-B). |
+| DeviceCommunicationControl | `enable` and `disable-initiation`, with the `--dcc-password` password if one is set (DM-DCC-B). |
 | Who-Is / I-Am | Answers Who-Is with I-Am, and broadcasts an I-Am on start-up (DM-DDB-B). |
 | Who-Has / I-Have | Answers Who-Has with I-Have (DM-DOB-B). |
 
@@ -298,7 +299,7 @@ Expected output:
 ```
 BACnet B-ACCR (Access Control Credential Reader) Example - C++ v1.1.1
 CAS BACnet Stack version: 6.0.23.0
-Common helper (common/) version: 3.6.1
+Common helper (common/) version: 3.7.0
 FYI: Listening for BACnet/IP on UDP port 47808 (Network Port 1).
 TX 21 bytes to 192.168.3.255:47808 (broadcast) (Network Port 1) - Unconfirmed: I-Am
 FYI: Device 389012 ("Chipkin Example B-ACCR") ready. Vendor ID 389. Press 'h' for help.
@@ -332,12 +333,10 @@ firewall. To use a different port, pass `--port` (see below).
 | `--port <n>` | `47808` | UDP port to listen on (BACnet/IP). |
 | `--deviceID <n>` | `389012` | The device's BACnet instance number (BACnet requires this to be configurable). |
 | `--deviceName <text>` | `Chipkin Example B-ACCR` | The Device object's `Object_Name`, 1..255 bytes, no control characters. It must be unique across the BACnet internetwork, so give every unit its own (BACnet requires it to be configurable, like the instance). An invalid value prints a warning and keeps the default. |
+| `--dcc-password <string>` | `""` (none) | The password DeviceCommunicationControl requires. Empty accepts any request. Prints a `FYI: ... requires a password` line at start-up (never the password). It crosses the wire in plaintext: a guard against accidents, not security. |
 | `--xml` | off | Print every received and sent BACnet message as an indented XML block instead of a one-line summary (very verbose; for protocol debugging). |
 | `--help`, `-h` | - | Show usage and exit. |
 | `--version` | - | Print the example, stack, and `common/` helper versions, then exit. |
-
-The DeviceCommunicationControl password is not an option: it is the
-`DCC_PASSWORD` constant in `main.cpp`.
 
 ### Interactive commands
 
@@ -386,7 +385,8 @@ Use a BACnet client such as the
    requires an input's `Present_Value` to be writable while it is out of
    service). **Confirm the profile boundary** - while an object is in service,
    a WriteProperty to its `Present_Value` is rejected (write-access-denied).
-8. **DeviceCommunicationControl** - send `disable-initiation` with a wrong
+8. **DeviceCommunicationControl** - start the example with
+   `--dcc-password olive`. Send `disable-initiation` with a wrong
    password: Error SECURITY / `password-failure`. Send it with the password
    `olive`: SimpleACK, and while it lasts a subscription from step 5 gets no
    notification, though the device still answers reads. Send `enable` with
@@ -414,10 +414,10 @@ python tests\run_wire_tests.py --exe build\Release\BACnetExampleBACCR.exe   # Wi
 | Script | What it proves |
 |---|---|
 | `discovery_test.py` | Every listed property of every object reads as a value |
-| `configuration_test.py` | `--deviceID` and `--deviceName` set the Device's identity; `--help` lists the options the example reads |
+| `configuration_test.py` | `--deviceID` and `--deviceName` set the Device's identity; `--help` lists the options the example reads, `--dcc-password` among them |
 | `out_of_service_test.py` | While an input is out of service its `Present_Value` (`Reliability` on the Credential Data Input) is writable, and not before |
 | `out_of_service_cov_test.py` | An `Out_Of_Service` write notifies the object's COV subscribers, after the SimpleACK |
-| `dcc_test.py` | DeviceCommunicationControl with a wrong or missing password is refused SECURITY / `password-failure`; with the right one, `disable-initiation` stops COV notifications and `enable` resumes them |
+| `dcc_test.py` | Started with `--dcc-password olive`: DeviceCommunicationControl with a wrong or missing password is refused SECURITY / `password-failure`; with the right one, `disable-initiation` stops COV notifications and `enable` resumes them |
 
 It ends with `ALL WIRE TESTS PASSED` (exit 0). CI runs it on Linux after the
 smoke test. [tests/README.md](tests/README.md) says what each check proves. It

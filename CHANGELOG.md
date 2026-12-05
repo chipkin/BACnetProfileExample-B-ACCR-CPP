@@ -7,8 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`--dcc-password <string>`** sets the DeviceCommunicationControl password
+  (default `""`, no password required), as in the rest of the series; `--help`
+  lists it, and the start-up says when one is set (never what it is).
+
 ### Changed
 
+- The DeviceCommunicationControl callback checks the password with
+  `CASExampleHelper::PasswordMatches()` (common/ 3.7.0) instead of its own
+  byte loop. `tests/dcc_test.py` starts the example with
+  `--dcc-password olive`; `tests/configuration_test.py` expects
+  `--dcc-password` in `--help`.
+- `tests/discovery_test.py` describes its three Network Port reads instead of
+  citing issue numbers.
+- README names the vendored `common/` helper 3.7.0.
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
 - **README** in the series' section order, with links to bacnetstack.com (the
   B-ACCR profile, each BIBB, building, presets, troubleshooting,
@@ -30,8 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **DM-DCC-B, which B-ACCR requires, is implemented** (#10): the
   DeviceCommunicationControl service is enabled, its callback checks the
-  password (`PasswordAccepted()`, against the `DCC_PASSWORD` constant, `olive`)
-  and a wrong or missing password is refused SECURITY / password-failure. The
+  password (set with `--dcc-password`) and a wrong or missing password is refused SECURITY / password-failure. The
   README, PICS and main.cpp header list it, and `tests/dcc_test.py` checks it.
 - The dead Network Port `APDU_Length` branch in `GetPropertyUnsignedInteger`
   is removed: the stack answers it.
