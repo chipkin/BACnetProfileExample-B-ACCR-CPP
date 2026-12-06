@@ -1,6 +1,7 @@
 {
-  "capturedAt": "2026-10-26T14:00:31.858Z",
+  "capturedAt": "2026-12-06T06:08:02.188Z",
   "derivedBibbs": [
+    "DM-DCC-B",
     "DM-DDB-B",
     "DM-DOB-B",
     "DS-COV-B",
@@ -9,14 +10,16 @@
   ],
   "errors": [],
   "iam": {
+    "address": "127.0.0.1",
     "deviceInstance": 389012,
     "maxApdu": 1476,
+    "port": 47846,
     "segmentation": "both",
     "vendorId": 389
   },
   "identity": {
     "applicationSoftwareVersion": "1.1.1",
-    "firmwareRevision": "6.0.23.0",
+    "firmwareRevision": "6.1.2.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",
     "objectName": "Chipkin Example B-ACCR",
     "protocolRevision": 30,
@@ -236,7 +239,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader) profile. Demonstrates DS-RP-B + DS-WP-B + DS-COV-B + DS-ACCDI-B: a Credential Data Input object reporting the last credential presented, pushed to subscribers with SubscribeCOV."
+            "value": "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). Blocked Example: no credential Format-Type (stack #3934). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: a Credential Data Input pushed to subscribers with SubscribeCOV."
           }
         },
         "deviceAddressBinding": {
@@ -250,7 +253,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.0.23.0"
+            "value": "6.1.2.0"
           }
         },
         "maxApduLengthAccepted": {
@@ -450,7 +453,7 @@
               false,
               true,
               false,
-              false,
+              true,
               false,
               false,
               false,
@@ -714,23 +717,27 @@
           }
         },
         "supportedFormats": {
-          "detail": {
-            "kind": "decode",
-            "message": "ReadProperty-ACK for credentialDataInput:1 supportedFormats has a PropertyValue shape the decoder does not handle: {\"_context\":\"3\",\"AuthenticationFactorFormat\":{\"FormatType\":{\"_text\":\"simpleNumber32\",\"_context\":\"0\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_value\":\"4\"}}}",
-            "path": "rp"
-          },
-          "reason": "decode failed: ReadProperty-ACK for credentialDataInput:1 supportedFormats has a PropertyValue shape the decoder does not handle: {\"_context\":\"3\",\"AuthenticationFactorFormat\":{\"FormatType\":{\"_text\":\"simpleNumber32\",\"_context\":\"0\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_value\":\"4\"}}}",
-          "status": "error"
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": [
+              {
+                "name": "simpleNumber32",
+                "tag": "enumerated",
+                "value": 4
+              }
+            ]
+          }
         },
         "updateTime": {
           "status": "ok",
           "value": {
             "tag": "time",
             "value": {
-              "hour": 7,
+              "hour": 23,
               "hundredths": 0,
-              "minute": 0,
-              "second": 31
+              "minute": 8,
+              "second": 1
             }
           }
         }
@@ -770,6 +777,27 @@
           "value": {
             "tag": "unsignedInt",
             "value": 47846
+          }
+        },
+        "bbmdAcceptFdRegistrations": {
+          "status": "ok",
+          "value": {
+            "tag": "boolean",
+            "value": false
+          }
+        },
+        "bbmdBroadcastDistributionTable": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "host-specific (not recorded)"
+          }
+        },
+        "bbmdForeignDeviceTable": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "host-specific (not recorded)"
           }
         },
         "changesPending": {
@@ -976,6 +1004,9 @@
         "bacnetIpMode",
         "ipSubnetMask",
         "bacnetIpUdpPort",
+        "bbmdAcceptFdRegistrations",
+        "bbmdBroadcastDistributionTable",
+        "bbmdForeignDeviceTable",
         "changesPending",
         "command",
         "fdBbmdAddress",
@@ -994,9 +1025,10 @@
   "pollWarnings": [],
   "segmentationSupported": "both",
   "servicesSupported": [
-    "subscribeCOV",
+    "subscribeCov",
     "readProperty",
     "writeProperty",
+    "deviceCommunicationControl",
     "iAm",
     "iHave",
     "whoHas",

@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: the checkout no longer leaves the access token in `.git/config`
   (`persist-credentials: false`). The Wire Tests step is named "Wire Tests": it
   runs every script in `tests/`, not only discovery.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
 
 ### Fixed
 
@@ -58,6 +60,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is removed: the stack answers it.
 - The Get-callback comment no longer says a declined `Object_Name` reads
   "undefined" (it reads `Object <type>,<instance>`).
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+- The VeriBACnet project lists DM-DCC-B and DeviceCommunicationControl, which
+  the example has executed since the 2026-12-04 decisions, and the EPICS gives
+  the Device's current Description and Protocol_Services_Supported.
 
 ## [1.1.1] - 2026-11-02
 

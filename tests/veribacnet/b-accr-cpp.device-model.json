@@ -29,6 +29,11 @@
       "enabled": true,
       "id": "DM-DOB-B",
       "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DM-DCC-B",
+      "provenance": "user-entered"
     }
   ],
   "epicsHeader": {
@@ -46,7 +51,7 @@
     },
     "productDescription": {
       "provenance": "user-entered",
-      "value": "A BACnet/IP access control credential reader built on the CAS BACnet Stack. It presents the three base sensor objects (Analog Input, Binary Input, Multi-State Input) shared across this example series plus a Credential Data Input object reporting the last credential presented at the door, answers ReadProperty for every required property of every object, accepts WriteProperty of Out_Of_Service on its four input-family objects, pushes changes to subscribers with SubscribeCOV instead of requiring polling, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACCR profile."
+      "value": "A BACnet/IP access control credential reader built on the CAS BACnet Stack. It presents the three base sensor objects (Analog Input, Binary Input, Multi-State Input) shared across this example series plus a Credential Data Input object reporting the last credential presented at the door, answers ReadProperty for every required property of every object, accepts WriteProperty of Out_Of_Service on its four input-family objects, pushes changes to subscribers with SubscribeCOV instead of requiring polling, obeys a password-checked DeviceCommunicationControl, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACCR profile."
     },
     "productName": {
       "provenance": "user-entered",

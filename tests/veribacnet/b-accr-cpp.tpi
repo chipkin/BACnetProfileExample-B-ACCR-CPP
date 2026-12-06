@@ -3,7 +3,7 @@ BACnet Protocol Implementation Conformance Statement
 Vendor Name: "Chipkin Automation Systems"
 Product Name: "CAS BACnet Stack Example - B-ACCR"
 Product Model Number: "CAS BACnet Stack Example - B-ACCR"
-Product Description: "A BACnet/IP access control credential reader built on the CAS BACnet Stack. It presents the three base sensor objects (Analog Input, Binary Input, Multi-State Input) shared across this example series plus a Credential Data Input object reporting the last credential presented at the door, answers ReadProperty for every required property of every object, accepts WriteProperty of Out_Of_Service on its four input-family objects, pushes changes to subscribers with SubscribeCOV instead of requiring polling, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACCR profile."
+Product Description: "A BACnet/IP access control credential reader built on the CAS BACnet Stack. It presents the three base sensor objects (Analog Input, Binary Input, Multi-State Input) shared across this example series plus a Credential Data Input object reporting the last credential presented at the door, answers ReadProperty for every required property of every object, accepts WriteProperty of Out_Of_Service on its four input-family objects, pushes changes to subscribers with SubscribeCOV instead of requiring polling, obeys a password-checked DeviceCommunicationControl, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACCR profile."
 
 BACnet Standardized Device Profiles Supported:
 {
@@ -18,6 +18,7 @@ DS-COV-B
 DS-ACCDI-B
 DM-DDB-B
 DM-DOB-B
+DM-DCC-B
 }
 
 BACnet Standard Application Services Supported:
@@ -26,6 +27,7 @@ ConfirmedCOVNotification Initiate
 SubscribeCOV Execute
 ReadProperty Execute
 WriteProperty Execute
+DeviceCommunicationControl Execute
 IAm Initiate
 IHave Initiate
 UnconfirmedCOVNotification Initiate
@@ -117,15 +119,15 @@ object-type: DEVICE
 apdu-segment-timeout: 5000
 apdu-timeout: 10000
 application-software-version: "1.1.1"
-description: "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader) profile. Demonstrates DS-RP-B + DS-WP-B + DS-COV-B + DS-ACCDI-B: a Credential Data Input object reporting the last credential presented, pushed to subscribers with SubscribeCOV."
+description: "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). Blocked Example: no credential Format-Type (stack #3934). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: a Credential Data Input pushed to subscribers with SubscribeCOV."
 device-address-binding: ?
-firmware-revision: "6.0.23.0"
+firmware-revision: "6.1.2.0"
 max-apdu-length-accepted: 1476
 model-name: "CAS BACnet Stack Example - B-ACCR"
 number-of-apdu-retries: 3
 object-list: {(analog-input, 1), (binary-input, 1), (device, 389012), (multi-state-input, 1), (credential-data-input, 1), (network-port, 1)}
 protocol-object-types-supported: (T,F,F,T,F,F,F,F,T,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F)
-protocol-services-supported: (F,F,F,F,F,T,F,F,F,F,F,F,T,F,F,T,F,F,F,F,F,F,F,F,F,F,T,T,F,F,F,F,F,T,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F)
+protocol-services-supported: (F,F,F,F,F,T,F,F,F,F,F,F,T,F,F,T,F,T,F,F,F,F,F,F,F,F,T,T,F,F,F,F,F,T,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F)
 protocol-version: 1
 segmentation-supported: SEGMENTED-BOTH
 system-status: OPERATIONAL
@@ -172,6 +174,9 @@ ip-dns-server: "host-specific (not recorded)"
 bacnet-ip-mode: NORMAL
 ip-subnet-mask: "host-specific (not recorded)"
 bacnet-ip-udp-port: 47846
+bbmd-accept-fd-registrations: FALSE
+bbmd-broadcast-distribution-table: {}
+bbmd-foreign-device-table: {}
 changes-pending: FALSE
 command: IDLE
 fd-bbmd-address: "host-specific (not recorded)"
