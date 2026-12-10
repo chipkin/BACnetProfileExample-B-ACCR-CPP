@@ -11,7 +11,13 @@ today.
 
 ## 1. A presented credential cannot be reported
 
-Tracked by the stack team as stack #3934 (still open at 6.1.2).
+Tracked by the stack team as stack #3934, closed in stack 6.2.0: the stack can
+now hold a Credential Data Input itself (`BACnetStack_AddCredentialDataInputObject`,
+`BACnetStack_SetCredentialDataInputSupportedFormats`,
+`BACnetStack_SetCredentialDataInputSupportedFormatClasses`,
+`BACnetStack_PushCredentialDataInputFactor`), reporting each factor's format and
+sending a COV notification for every read. This example does not use that API
+yet, so everything below still describes it.
 
 - **What:** the stack wraps the application's OctetString callback for
   Credential Data Input `Present_Value` as `BACnetAuthenticationFactor(0, 0,

@@ -121,7 +121,7 @@ apdu-timeout: 10000
 application-software-version: "1.1.1"
 description: "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). Blocked Example: no credential Format-Type (stack #3934). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: a Credential Data Input pushed to subscribers with SubscribeCOV."
 device-address-binding: ?
-firmware-revision: "6.1.2.0"
+firmware-revision: "6.3.0.0"
 max-apdu-length-accepted: 1476
 model-name: "CAS BACnet Stack Example - B-ACCR"
 number-of-apdu-retries: 3

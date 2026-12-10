@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-06T06:08:02.188Z",
+  "capturedAt": "2026-12-10T01:26:05.938Z",
   "derivedBibbs": [
     "DM-DCC-B",
     "DM-DDB-B",
@@ -19,7 +19,7 @@
   },
   "identity": {
     "applicationSoftwareVersion": "1.1.1",
-    "firmwareRevision": "6.1.2.0",
+    "firmwareRevision": "6.3.0.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",
     "objectName": "Chipkin Example B-ACCR",
     "protocolRevision": 30,
@@ -253,7 +253,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.1.2.0"
+            "value": "6.3.0.0"
           }
         },
         "maxApduLengthAccepted": {
@@ -734,10 +734,10 @@
           "value": {
             "tag": "time",
             "value": {
-              "hour": 23,
+              "hour": 18,
               "hundredths": 0,
-              "minute": 8,
-              "second": 1
+              "minute": 26,
+              "second": 2
             }
           }
         }
