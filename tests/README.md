@@ -1,12 +1,10 @@
 # B-ACCR Wire Tests
 
-Tests that drive the running example over BACnet/IP from outside it. B-ACCR is a
-**Blocked Example** (stack #3934): what it is for, reporting a presented
-credential with its Format-Type, cannot be done through the stack's public API,
-so there is nothing to test for it yet. What is tested is the device the way a
-client sees it: every property every object lists, the Credential Data Input's
-included, must read as a value; the out-of-service writes and their COV
-notifications; and DeviceCommunicationControl. They are
+Tests that drive the running example over BACnet/IP from outside it, the way a
+client sees the device: every property every object lists must read as a value;
+a card presented at the reader reaches a COV subscriber with its Format-Type;
+the out-of-service writes and their COV notifications; and
+DeviceCommunicationControl. They are
 written against the series' shared harness in
 [`../wiretest/`](../wiretest/README.md) (vendored, like `common/`); everything
 specific to this example is here. Python 3 standard library only - nothing to
@@ -62,9 +60,8 @@ instance, executable name, port and the expected objects differ.
 6. Analog Input 1's **`COV_Increment`** is listed in its `Property_List` and
    reads 1.0: the object supports COV reporting, so cl. 12.2.16 requires it.
 
-It does not check what the Credential Data Input's `Present_Value` holds: its
-Format-Type reads `UNDEFINED` (0), which is the stack #3934 gap (see
-[`../TODO.md`](../TODO.md)), and a read of it still returns a value.
+It does not check what the Credential Data Input's `Present_Value` holds;
+`credential_cov_test.py` does.
 
 ## `configuration_test.py` - the Device's identity is configurable at start-up
 
@@ -99,10 +96,10 @@ Input 1 (`Reliability`):
    Multi-state value above `Number_Of_States` is refused VALUE_OUT_OF_RANGE.
 3. **`Out_Of_Service` FALSE**, the property reads the input's own value again.
 
-Credential Data Input 1's `Present_Value` cannot be written even out of
-service (no callback on the stack's public API carries a
-`BACnetAuthenticationFactor`; see [`../TODO.md`](../TODO.md)): that check prints
-`[KNOWN GAP]` and does not fail the run.
+Credential Data Input 1's `Present_Value` is checked too: in service a write
+of a `BACnetAuthenticationFactor` is refused WRITE_ACCESS_DENIED; out of
+service `{simple-number32, class 0, 00A1B2C4}` is accepted and reads back with
+that Format-Type. The stack holds this object and takes the write itself.
 
 ## `out_of_service_cov_test.py` - an Out_Of_Service change notifies COV subscribers
 
@@ -114,6 +111,29 @@ TRUE, (Analog Input 1) `Present_Value` 30.0, and `Out_Of_Service` FALSE: each
 write must be answered with a SimpleACK and then followed by a notification for
 the object within 3 s (the notification reports the write's effect, so it comes
 after the answer).
+
+## `credential_cov_test.py` - a presented card reaches a COV subscriber
+
+What a B-ACCR is for (135-2024 Annex L.7, cl. 12.36): a door controller
+subscribes to the reader's Credential Data Input, and each card read reaches it
+in a COV notification. A client subscribes (SubscribeCOV, unconfirmed) to
+Credential Data Input 1, then:
+
+1. **`Supported_Formats`** lists `simple-number32` (4), and
+   **`Supported_Format_Classes`** class 0.
+2. **The initial notification** carries `Present_Value` Format-Type
+   `UNDEFINED` (0) with an empty value: no card has been read yet
+   (cl. 12.36.4).
+3. **The up arrow presents a card:** a notification carries `Present_Value`
+   `{simple-number32, class 0, 00A1B2C4}`, and a ReadProperty agrees.
+4. **Two cards inside one second** give two notifications, each with its card
+   and its own `Update_Time` (cl. 12.36.11).
+5. **While `Out_Of_Service` is TRUE**, a card sends no notification and
+   `Present_Value` keeps the last card (cl. 12.36.8).
+
+Steps 3-5 type the up arrow on the example's stdin, which common/'s `PollKey()`
+reads on Linux/macOS only (Windows' `_kbhit()` reads a console, not a pipe), so
+on Windows they print `[SKIP]` and the script runs steps 1-2.
 
 ## `dcc_test.py` - DeviceCommunicationControl, with a password
 
@@ -144,3 +164,5 @@ Run 2026-10-15, stack `6.x` @ `64b2cfac5` (6.0.23), `wiretest/` 0.6.0,
 | Linux (WSL Ubuntu 22.04) | STATIC (`projects/linux` makefile stack lib) | 12/12 - PASS, 89 reads, no `[RETRY]` |
 | Windows, re-run 2026-10-26 at `6.x` @ `69b6249f`, `common/` 3.5.0 | CMake SOURCE, VS 18 | discovery 12/12 (88 reads), configuration 18/18 - PASS, no `[RETRY]` |
 | Windows, run 2026-12-04 at `6.x` @ `83e04a2d` (6.1.2), `common/` 3.6.1 | CMake SOURCE, VS 18 | discovery 15/15, configuration 18/18, out of service 13/13 (1 known gap), out-of-service COV 7/7, DCC 8/8 - PASS |
+| Windows, run 2026-12-10 at `6.x` @ `343774c8d` (6.3.0), `common/` 3.7.0 | CMake SOURCE, VS 18 | discovery 15/15, configuration 18/18, out of service 15/15, out-of-service COV 7/7, credential COV 2/2 (keys part SKIP), DCC 8/8 - PASS |
+| Linux (WSL Ubuntu), same day and commit | CMake SOURCE, GCC | discovery 15/15, configuration 18/18, out of service 15/15, out-of-service COV 7/7, credential COV 5/5, DCC 8/8 - PASS |

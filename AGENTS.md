@@ -11,7 +11,7 @@ Credential Reader)** device profile using the CAS BACnet Stack. It is one of a
 series - one git repo per BACnet profile - and builds on the B-SS (Smart
 Sensor) example by adding WriteProperty (DS-WP-B), SubscribeCOV (DS-COV-B),
 a Credential Data Input object (DS-ACCDI-B) and DeviceCommunicationControl
-(DM-DCC-B). It is a **Blocked Example** (stack #3934; see TODO.md). The top priority is that the code
+(DM-DCC-B). The top priority is that the code
 reads like a tutorial a customer can learn from and copy-paste. Favour clarity
 over cleverness.
 
@@ -81,15 +81,17 @@ no password required); `tests/dcc_test.py` starts the example with
   `SubscribeCOV` service, and call `BACnetStack_UpdateValue` every time the
   application changes a subscribable value so the stack evaluates and fires
   notifications. See "How to make a property COV-subscribable" in `main()`.
-- Credential Data Input's `Present_Value` is `BACnetAuthenticationFactor`, a
-  constructed type - the stack serves it by wrapping the application's
-  `GetPropertyOctetString` callback's raw bytes (format-type/class come back
-  as `0`). Format-Type `0` is `UNDEFINED` ("no current authentication factor",
-  cl. 12.36.4), so every read reports no credential: a stack gap that makes
-  this a **Blocked Example** - see the README banner. Do not describe it as a
-  working capability. `Supported_Formats` needs its own dedicated callback
-  (`RegisterCallbackGetPropertyAuthenticationFactorFormat`); `Update_Time` is
-  wrapped from the existing Time callback, at whole-second resolution.
+- Credential Data Input 1 is **stack-held**: `BACnetStack_AddCredentialDataInputObject`
+  (not `AddObject`), then `BACnetStack_SetCredentialDataInputSupportedFormats`
+  and `..._SupportedFormatClasses` (one format, `simple-number32`, class 0).
+  The stack keeps `Present_Value`, `Update_Time` (a sequence number),
+  `Supported_Formats` and `Supported_Format_Classes`; no Get callback serves
+  them. Each card is reported with `BACnetStack_PushCredentialDataInputFactor`
+  (`PresentCredential()` in `main.cpp`), which also sends the COV notification,
+  so it needs no `BACnetStack_UpdateValue`. Until the first card,
+  `Present_Value` is Format-Type `UNDEFINED` with an empty value. The stack also
+  takes a `Present_Value` write while the object is out of service.
+  `Out_Of_Service`, `Reliability` and `Object_Name` still come from the callbacks.
 - Match the surrounding code style: `const`-correct parameters, check every stack
   return value, keep `main.cpp` linear and well-commented.
 - **Never edit `common/` in this repo alone** - it is a vendored copy shared by
@@ -111,7 +113,9 @@ any change. Beyond them, verification is behavioural:
    and confirm a notification arrives carrying `Present_Value` and
    `Status_Flags`; let the subscription's lifetime elapse and confirm it
    expires. **SubscribeCOV** on Credential Data Input 1 and confirm the
-   *initial* notification carries `Present_Value` and `Update_Time`.
+   *initial* notification carries `Present_Value` and `Update_Time`; press
+   up/down and confirm the next one carries the card as `simple-number32`
+   (`tests/credential_cov_test.py` does this on Linux/macOS).
 5. **WriteProperty** `Out_Of_Service` on each input-family object and confirm
    it is accepted and reads back; confirm a write to any other property is
    rejected while the object is in service.

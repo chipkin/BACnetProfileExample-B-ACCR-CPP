@@ -32,10 +32,7 @@ accepts WriteProperty of `Out_Of_Service` on its four input-family objects,
 pushes changes to subscribers with SubscribeCOV instead of requiring polling,
 obeys a password-checked DeviceCommunicationControl, and is discoverable by
 Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the
-B-ACCR profile, and a Blocked Example: the Credential Data Input's
-`Present_Value` always reports Format-Type `UNDEFINED` ("no credential"),
-because the stack's public API cannot report the real one (stack #3934; see
-`TODO.md`).
+B-ACCR profile.
 
 ## 2. BACnet standardized device profile (Annex L)
 
@@ -109,13 +106,12 @@ because its generator lists only unconditionally required properties.
 No object is dynamically creatable or deletable. `Out_Of_Service` is writable
 on the four input-family objects (Analog Input, Binary Input, Multi-State
 Input, Credential Data Input). While an object's `Out_Of_Service` is TRUE, its
-`Present_Value` is writable too (Analog, Binary and Multi-State Input; cl.
-12.2.4 and footnote 1 of Tables 12-2, 12-5 and 12-19), and so is the Credential
-Data Input's `Reliability` (Table 12-43 footnote 1): the written value is what
-clients read until `Out_Of_Service` returns to FALSE. The Credential Data
-Input's `Present_Value` is not writable even then - the stack's public
-API has no callback that carries a `BACnetAuthenticationFactor` write
-(`TODO.md`). No other property of any object is writable.
+`Present_Value` is writable too (cl. 12.2.4 and footnote 1 of Tables 12-2,
+12-5, 12-19 and 12-43), and so is the Credential Data Input's `Reliability`
+(Table 12-43 footnote 1): the written value is what clients read until
+`Out_Of_Service` returns to FALSE (a written Credential Data Input
+`Present_Value` stays until the next card). No other property of any object is
+writable.
 
 | Object type | Instance | Object_Name | Optional properties supported |
 |---|:---:|---|---|
@@ -123,7 +119,7 @@ API has no callback that carries a `BACnetAuthenticationFactor` write
 | Analog Input | 1 | Bronze | - |
 | Binary Input | 1 | Emerald | - |
 | Multi-State Input | 1 | Hot Pink | State_Text |
-| Credential Data Input | 1 | Flax | - |
+| Credential Data Input | 1 | Flax | Supported_Format_Classes |
 | Network Port | 1 | Vermilion | - |
 
 The device instance is configurable at start-up with `--deviceID`, and the
@@ -233,19 +229,20 @@ Every object this example creates, and every REQUIRED property of each (per ANSI
 | State_Text *(optional, enabled)* | BACnetARRAY[N] of CharacterString | app | no |
 | Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
 
-### Credential Data Input 1 "Flax" - Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means "no current authentication factor" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation
+### Credential Data Input 1 "Flax" - Present_Value is BACnetAuthenticationFactor. The stack holds the object (BACnetStack_AddCredentialDataInputObject): Present_Value, Update_Time, Supported_Formats and Supported_Format_Classes are the stack's, set with BACnetStack_SetCredentialDataInputSupportedFormats / _SupportedFormatClasses (one format, simple-number32, class 0) and BACnetStack_PushCredentialDataInputFactor, which reports each card as {simple-number32, 0, 4 octets}. Before the first card Present_Value is Format-Type UNDEFINED with an empty value (cl. 12.36.4); Update_Time is a sequence number that advances with every card. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation
 
 | Property | Datatype | Served by | Writable |
 |---|---|---|:---:|
 | Object_Identifier | BACnetObjectIdentifier | stack | no |
 | Object_Name | CharacterString | app | no |
 | Object_Type | BACnetObjectType | stack | no |
-| Present_Value | BACnetAuthenticationFactor | app | no |
+| Present_Value | BACnetAuthenticationFactor | stack | yes |
 | Status_Flags | BACnetStatusFlags | stack | no |
 | Reliability | BACnetReliability | app | yes |
 | Out_Of_Service | Boolean | app | yes |
-| Supported_Formats | BACnetARRAY[N] of BACnetAuthenticationFactorFormat | app | no |
-| Update_Time | BACnetTimeStamp | app | no |
+| Supported_Formats | BACnetARRAY[N] of BACnetAuthenticationFactorFormat | stack | no |
+| Supported_Format_Classes *(optional, enabled)* | BACnetARRAY[N] of Unsigned | stack | no |
+| Update_Time | BACnetTimeStamp | stack | no |
 | Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
 
 ### Network Port 1 "Vermilion" - BACnet/IP; Network_Type and Protocol_Level are set from BACnetStack_AddNetworkPortObject()'s arguments (IPv4, BACnet Application) at start-up, not a GetProperty callback like the object's other app-served rows; Changes_Pending is likewise computed and answered natively by the stack's Network Port object. Reliability has no fault condition this example detects, so it is accepted at the generic default (normal)
