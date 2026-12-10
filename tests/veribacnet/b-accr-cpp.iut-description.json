@@ -55,7 +55,7 @@
   "discovered": {
     "capturedAt": "2026-10-26T14:00:31.858Z",
     "readDeviceProperties": {
-      "applicationSoftwareVersion": "1.1.1",
+      "applicationSoftwareVersion": "1.2.0",
       "firmwareRevision": "6.3.0.0",
       "modelName": "CAS BACnet Stack Example - B-ACCR",
       "objectName": "Chipkin Example B-ACCR",
@@ -74,7 +74,7 @@
     ]
   },
   "identity": {
-    "applicationSoftwareVersion": "1.1.1",
+    "applicationSoftwareVersion": "1.2.0",
     "deviceInstance": 389012,
     "firmwareRevision": "6.3.0.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",

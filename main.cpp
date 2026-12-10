@@ -127,7 +127,7 @@ static const uint32_t AUTHENTICATION_FACTOR_TYPE_SIMPLE_NUMBER32 = 4;
 static const uint32_t SERVICE_SUBSCRIBE_COV = 5;
 
 static const char* APP_NAME = "BACnet B-ACCR (Access Control Credential Reader) Example - C++";
-static const char* APP_VERSION = "1.1.1";
+static const char* APP_VERSION = "1.2.0\";
 
 // The device instance. BACnet requires this to be configurable, so it defaults
 // to 389012 (each profile example in the series has its own default, so several

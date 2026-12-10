@@ -118,7 +118,7 @@ object-name: "Chipkin Example B-ACCR"
 object-type: DEVICE
 apdu-segment-timeout: 5000
 apdu-timeout: 10000
-application-software-version: "1.1.1"
+application-software-version: "1.2.0"
 description: "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). Blocked Example: no credential Format-Type (stack #3934). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: a Credential Data Input pushed to subscribers with SubscribeCOV."
 device-address-binding: ?
 firmware-revision: "6.3.0.0"
