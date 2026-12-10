@@ -17,8 +17,8 @@ TRUE". For each of the four input objects:
        refused VALUE_OUT_OF_RANGE
     3. WriteProperty Out_Of_Service FALSE, and Present_Value tracks the input again
 
-The Credential Data Input's Present_Value (a BACnetAuthenticationFactor) has no customer
-callback to carry the write, so that one check is a [KNOWN GAP] (TODO.md).
+The Credential Data Input's Present_Value (a BACnetAuthenticationFactor) has no callback on
+the stack's public API to carry the write, so that one check is a [KNOWN GAP] (TODO.md).
 
 Exit code 0 = every check passed.
 """
@@ -81,7 +81,7 @@ def main():
                                     + codec.context_object_id(0, object_type, 1) + codec.context_unsigned(1, PRESENT_VALUE)
                                     + codec.opening(3) + factor[1:-1] + codec.closing(3), args.port, timeout=2.0)
                 known_gap(f"{label}: out of service, Present_Value (BACnetAuthenticationFactor) is writable",
-                          pv.ok, f"{pv.describe()}: the stack's customer interface has no callback to carry the "
+                          pv.ok, f"{pv.describe()}: the stack's public API has no callback to carry the "
                           "write (TODO.md)")
             back = write(client, args.port, object_type, OUT_OF_SERVICE, codec.application_boolean(False))
             read = client.read_property(args.port, object_type, 1, property_identifier, timeout=2.0)

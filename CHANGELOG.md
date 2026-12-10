@@ -7,6 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- **`--dcc-password <string>`** sets the DeviceCommunicationControl password
+  (default `""`, no password required), as in the rest of the series; `--help`
+  lists it, and the start-up says when one is set (never what it is).
+
+### Changed
+
+- The DeviceCommunicationControl callback checks the password with
+  `CASExampleHelper::PasswordMatches()` (common/ 3.7.0) instead of its own
+  byte loop. `tests/dcc_test.py` starts the example with
+  `--dcc-password olive`; `tests/configuration_test.py` expects
+  `--dcc-password` in `--help`.
+- `tests/discovery_test.py` describes its three Network Port reads instead of
+  citing issue numbers.
+- README names the vendored `common/` helper 3.7.0.
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
+- **README** in the series' section order, with links to bacnetstack.com (the
+  B-ACCR profile, each BIBB, building, presets, troubleshooting,
+  DeviceCommunicationControl, the references) and the regenerated profile
+  table. The Blocked Example note lists the third symptom (Credential Data
+  Input 1's `Present_Value` cannot be written while out of service), and the
+  WriteProperty row says plainly what is writable and when. The Build section
+  names the `STACK_OPTION_PROFILE_B_ACCR` preset and what it leaves out.
+- **main.cpp** sections numbered 1..5 by what they do (no section 0); the
+  property-callback, Network Port, COV ("How to make a property
+  COV-subscribable") and run-loop comments link the matching bacnetstack.com
+  pages; a static_assert keeps the Description within 255 octets.
+- **TODO, TUTORIAL, PICS, objects.json, tests/README, AGENTS:** plain words
+  ("the stack's public API"), no private stack links, internal tool runs,
+  history notes or internal stack file names; copy-source notes moved to
+  AGENTS.md. `docs/plan.md` removed.
+- `common/` 3.7.0 also keeps the device clock it hands the stack
+  (`SetClockOffsetSeconds`, `GetDeviceTime`), for the examples that execute
+  TimeSynchronization; this example does not, so nothing changes here.
+- `wiretest/` (the series' shared test harness) updated from 0.6.0 to 0.7.0. It
+  only adds helpers; the Wire Tests are unchanged.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step is named "Wire Tests": it
+  runs every script in `tests/`, not only discovery.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
+
+### Fixed
+
+- **DM-DCC-B, which B-ACCR requires, is implemented** (#10): the
+  DeviceCommunicationControl service is enabled, its callback checks the
+  password (set with `--dcc-password`) and a wrong or missing password is refused SECURITY / password-failure. The
+  README, PICS and main.cpp header list it, and `tests/dcc_test.py` checks it.
+- The dead Network Port `APDU_Length` branch in `GetPropertyUnsignedInteger`
+  is removed: the stack answers it.
+- The Get-callback comment no longer says a declined `Object_Name` reads
+  "undefined" (it reads `Object <type>,<instance>`).
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+- The VeriBACnet project lists DM-DCC-B and DeviceCommunicationControl, which
+  the example has executed since the 2026-12-04 decisions, and the EPICS gives
+  the Device's current Description and Protocol_Services_Supported.
+
 ## [1.1.1] - 2026-11-02
 
 Built on CAS BACnet Stack 6.x (`1e7dffe2b`).

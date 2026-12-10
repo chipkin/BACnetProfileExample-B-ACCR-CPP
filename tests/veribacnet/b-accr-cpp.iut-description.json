@@ -14,6 +14,7 @@
     "servicesExecuted": [
       "readProperty",
       "writeProperty",
+      "deviceCommunicationControl",
       "subscribeCov",
       "whoHas",
       "whoIs"
@@ -21,6 +22,7 @@
     "servicesSupported": [
       "readProperty",
       "writeProperty",
+      "deviceCommunicationControl",
       "subscribeCov",
       "confirmedCovNotification",
       "unconfirmedCovNotification",
@@ -38,21 +40,23 @@
       "DS-COV-B",
       "DS-ACCDI-B",
       "DM-DDB-B",
-      "DM-DOB-B"
+      "DM-DOB-B",
+      "DM-DCC-B"
     ],
     "options": {
       "4.10::Supports COV for Analog Input objects": "README and PICS: Analog Input 1 (Bronze) Present_Value accepts SubscribeCOV (SetPropertySubscribable); the up/down keys change it.",
       "4.10::Supports COV for Credential Data Input objects": "README and PICS: Credential Data Input 1 (Flax) accepts SubscribeCOV (SetPropertySubscribable on Update_Time, the property Table 13-1 monitors for this type); the up/down keys simulate a card presentation.",
       "4.6::Contains writable BOOLEAN properties": "Out_Of_Service (BOOLEAN) is writable on Analog Input 1, Binary Input 1, Multi-state Input 1 and Credential Data Input 1 (main.cpp writableObjects[] + SetPropertyBool).",
-      "4.6::Contains writable non-array properties": "Out_Of_Service on the four input-family objects is the only writable property, a non-array BOOLEAN (main.cpp writableObjects[])."
+      "4.6::Contains writable non-array properties": "Out_Of_Service on the four input-family objects is the only writable property, a non-array BOOLEAN (main.cpp writableObjects[]).",
+      "8.14::Supports receiving a DeviceCommunicationControl service request with an indefinite duration": "main.cpp DeviceCommunicationControl() accepts a request without Time_Duration (useTimeDuration false: \"indefinitely\")."
     },
     "source": "operator"
   },
   "discovered": {
     "capturedAt": "2026-10-26T14:00:31.858Z",
     "readDeviceProperties": {
-      "applicationSoftwareVersion": "1.1.1",
-      "firmwareRevision": "6.0.23.0",
+      "applicationSoftwareVersion": "1.2.0",
+      "firmwareRevision": "6.3.0.0",
       "modelName": "CAS BACnet Stack Example - B-ACCR",
       "objectName": "Chipkin Example B-ACCR",
       "protocolRevision": 30,
@@ -70,9 +74,9 @@
     ]
   },
   "identity": {
-    "applicationSoftwareVersion": "1.1.1",
+    "applicationSoftwareVersion": "1.2.0",
     "deviceInstance": 389012,
-    "firmwareRevision": "6.0.23.0",
+    "firmwareRevision": "6.3.0.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",
     "objectName": "Chipkin Example B-ACCR",
     "protocolRevision": 30,
