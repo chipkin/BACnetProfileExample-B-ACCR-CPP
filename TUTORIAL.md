@@ -62,7 +62,8 @@ on bacnetstack.com.
    `BACnetStack_UpdateValue(deviceInstance, type, instance,
    propertyIdentifier)` right after. **This is the step people forget**: the
    service can be enabled and the property subscribable, and a device that
-   never calls `UpdateValue` will still never notify anyone.
+   never calls `UpdateValue` will still never notify anyone. (A card pushed to
+   a stack-held Credential Data Input is the exception: the push does it.)
 
 > **CREDENTIAL DATA INPUT'S SUBSCRIBABLE PROPERTY IS `Update_Time`, NOT
 > `Present_Value` - read this before copying the Analog Input call as a
@@ -100,27 +101,32 @@ SEQUENCE of `{format-type, format-class, value [OCTET STRING]}` - the first
 object type in this series whose defining property isn't a plain number,
 enumeration, or string.
 
-The CAS BACnet Stack serves it by **wrapping the application's existing
-OctetString callback**: register the credential's raw bytes there (this
-example uses a 4-byte "simple-number32" card ID) and the stack assembles the
-SEQUENCE around them - but `format-type` / `format-class` always come back as
-`0`. **That is a stack gap, and it is why this is a Blocked Example.**
-Format-Type `0` is `UNDEFINED`, which clause 12.36.4 reserves for "there is no
-current authentication factor value read by this object" - so every read
-reports "no credential", and the stack's public API gives the application no
-way to report the real format (`simple-number32`). See the banner at the top of
-[README.md](README.md).
+So the application does not serve it from a callback. It lets the stack
+**hold the object** and reports each card the reader reads:
 
-Two more required properties need their own explanation:
+1. `BACnetStack_AddCredentialDataInputObject` adds the object (instead of
+   `BACnetStack_AddObject`). The stack then keeps `Present_Value`,
+   `Update_Time`, `Supported_Formats` and `Supported_Format_Classes`; the Get
+   callbacks are not asked for them.
+2. `BACnetStack_SetCredentialDataInputSupportedFormats` lists the formats the
+   reader can read - here one, `simple-number32` (a 4-byte card number) - and
+   `BACnetStack_SetCredentialDataInputSupportedFormatClasses` gives each its
+   class (0: no site-specific class).
+3. `BACnetStack_PushCredentialDataInputFactor` reports a card: its format type
+   and its octets (`PresentCredential()` in `main.cpp`). The stack sets
+   `Present_Value` to `{simple-number32, 0, the octets}`, advances
+   `Update_Time` and sends a COV notification to every subscriber - also for
+   two cards in the same second. A card in a format not in `Supported_Formats`
+   reads as Format-Type `UNDEFINED`; `hasError` reports a card that could not
+   be read (Format-Type `ERROR`).
 
-- **`Supported_Formats`** is a *different* constructed type
-  (`BACnetAuthenticationFactorFormat`, an ARRAY) and needs its own dedicated
-  callback, `RegisterCallbackGetPropertyAuthenticationFactorFormat`, because -
-  unlike the one-field `AuthenticationFactor` above - it carries three
-  independently-meaningful fields no single primitive callback can express.
-- **`Update_Time`** is `BACnetTimeStamp`-typed. The stack wraps it from the
-  application's existing **Time** callback - no dedicated callback needed -
-  so a subscription's *initial* COV notification carries it too.
+Until the first card, `Present_Value` is Format-Type `UNDEFINED` with an empty
+value: clause 12.36.4's "no credential read yet". `Update_Time` is a sequence
+number (0 before the first card, then one more per card), which clause
+12.36.11 allows. While `Out_Of_Service` is TRUE the stack ignores a pushed card
+(cl. 12.36.8) and accepts a client's WriteProperty of `Present_Value` instead.
+`Out_Of_Service`, `Reliability` and `Object_Name` still come from the
+callbacks.
 
 ## What each object type needs you to serve
 
@@ -133,7 +139,7 @@ infer it:
 | Analog Input | `Present_Value` (Real), `Object_Name`, `Units` | subscribable `Present_Value` |
 | Binary Input | `Present_Value` (Enumerated), `Object_Name` | `Polarity` |
 | Multi-State Input | `Present_Value` (Unsigned), `Object_Name` | `Number_Of_States` |
-| Credential Data Input | `Present_Value` (OctetString, wrapped as AuthenticationFactor), `Object_Name`, `Reliability` (Enumerated) | `Supported_Formats` (dedicated AuthenticationFactorFormat callback), `Update_Time` (Time callback; ALSO the subscribable property - see [Add COV to a new property](#add-cov-to-a-new-property)) |
+| Credential Data Input | `Object_Name`, `Reliability` (Enumerated) | the stack holds `Present_Value`, `Update_Time`, `Supported_Formats` and `Supported_Format_Classes`: add it with `AddCredentialDataInputObject` and push each card (above); `Update_Time` is ALSO the subscribable property - see [Add COV to a new property](#add-cov-to-a-new-property) |
 | Network Port (BACnet/IP) | `Object_Name`, `IP_Address` and `IP_Subnet_Mask` (Octet String, 4 octets), `BACnet_IP_UDP_Port` (Unsigned) | `BACnet_IP_Mode` (Enumerated), `IP_Default_Gateway`, `Reference_Port` |
 
 `Out_Of_Service` is required on every object above, and writable (DS-WP-B) on
@@ -159,11 +165,12 @@ B-ACCR - the whole picture:
 | `Property_List` | **stack** | generated |
 | `Status_Flags` | **stack** | generated |
 | `Out_Of_Service` | **you** | `GetPropertyBool` / `SetPropertyBool` - writable (DS-WP-B) |
-| `Present_Value` | **you** | `GetPropertyOctetString` - raw bytes; the stack wraps the `AuthenticationFactor` SEQUENCE around them |
+| `Present_Value` | **stack** | set by `BACnetStack_PushCredentialDataInputFactor` (each card), or by a client's write while out of service |
 | `Object_Name` | **you** | `GetPropertyCharString` |
 | `Reliability` | **you** | `GetPropertyEnumerated` |
-| `Supported_Formats` | **you** | `GetPropertyAuthenticationFactorFormat` (per element) + `GetPropertyUnsignedInteger` (array length, index 0) |
-| `Update_Time` | **you** | `GetPropertyTime` - the stack wraps it into `BACnetTimeStamp`; this is also the property SubscribeCOV actually monitors for this object type |
+| `Supported_Formats` | **stack** | set once with `BACnetStack_SetCredentialDataInputSupportedFormats` |
+| `Supported_Format_Classes` | **stack** | set once with `BACnetStack_SetCredentialDataInputSupportedFormatClasses`; optional, enabled with `SetPropertyEnabled` |
+| `Update_Time` | **stack** | a sequence number the stack advances with every card; this is also the property SubscribeCOV actually monitors for this object type |
 
 Every object, not just this one, is in [docs/PICS.md](docs/PICS.md).
 
@@ -192,12 +199,11 @@ rather than against "it looked fine in the explorer":
    (see [Add COV to a new property](#add-cov-to-a-new-property) for why) and
    confirm the *initial* notification carries `Present_Value` **and**
    `Update_Time`. Press up/down again and confirm a change notification for
-   the new card.
+   the new card, with Format-Type `simple-number32`.
 5. **WriteProperty** `Out_Of_Service` = `true` on each input-family object;
    re-read it back as `true`. Confirm a WriteProperty to `Present_Value` is
    rejected while the object is in service, and accepted while it is out of
-   service (on the Credential Data Input, `Reliability`; its `Present_Value`
-   cannot be written, `TODO.md`).
+   service (on the Credential Data Input, `Reliability` too).
 6. **DeviceCommunicationControl** with a wrong password is refused SECURITY /
    `password-failure`; `disable-initiation` with the right one stops the COV
    notifications of step 3, and `enable` brings them back.

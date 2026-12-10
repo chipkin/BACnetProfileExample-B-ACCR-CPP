@@ -69,11 +69,11 @@
       "type": "Credential Data Input",
       "instance": 1,
       "name": "Flax",
-      "app": ["Present_Value", "Object_Name", "Reliability", "Out_Of_Service", "Supported_Formats", "Update_Time"],
-      "enabled": [],
-      "writable": ["Out_Of_Service", "Reliability"],
+      "app": ["Object_Name", "Reliability", "Out_Of_Service"],
+      "enabled": ["Supported_Format_Classes"],
+      "writable": ["Out_Of_Service", "Present_Value", "Reliability"],
       "accepted": [],
-      "note": "Present_Value is BACnetAuthenticationFactor (a 4-byte simple-number32 card ID, served via the OctetString callback; the stack always reports Format-Type 0 = UNDEFINED and Format-Class 0, so every read means \"no current authentication factor\" (cl. 12.36.4) - a stack gap that makes this a Blocked Example, see README.md); Supported_Formats is served via RegisterCallbackGetPropertyAuthenticationFactorFormat, Update_Time via the Time callback, which the stack wraps into a BACnetTimeStamp. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation"
+      "note": "Present_Value is BACnetAuthenticationFactor. The stack holds the object (BACnetStack_AddCredentialDataInputObject): Present_Value, Update_Time, Supported_Formats and Supported_Format_Classes are the stack's, set with BACnetStack_SetCredentialDataInputSupportedFormats / _SupportedFormatClasses (one format, simple-number32, class 0) and BACnetStack_PushCredentialDataInputFactor, which reports each card as {simple-number32, 0, 4 octets}. Before the first card Present_Value is Format-Type UNDEFINED with an empty value (cl. 12.36.4); Update_Time is a sequence number that advances with every card. Update_Time - NOT Present_Value - is the COV-subscribable property for this object type (135-2024 Table 13-1; see TUTORIAL.md); the notification payload still carries Present_Value. The up/down keys simulate a new card presentation"
     },
     {
       "type": "Network Port",

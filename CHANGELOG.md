@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **No longer a Blocked Example.** Credential Data Input 1 uses the stack's
+  Credential Data Input API (CAS BACnet Stack 6.2.0 and later, stack #3934):
+  `BACnetStack_AddCredentialDataInputObject` makes the stack hold the object,
+  `BACnetStack_SetCredentialDataInputSupportedFormats` and
+  `..._SupportedFormatClasses` list `simple-number32` with class 0, and the
+  up/down keys report each card with `BACnetStack_PushCredentialDataInputFactor`.
+  `Present_Value` now carries Format-Type `simple-number32` (it was always
+  `UNDEFINED`), every card sends its own COV notification (two in one second
+  sent one), and `Present_Value` is writable while the object is out of
+  service. Until the first card, `Present_Value` is `UNDEFINED` with an empty
+  value; `Update_Time` is a sequence number, not a time of day.
+- `Supported_Format_Classes` (optional) is enabled on Credential Data Input 1.
+- The OctetString branch for `Present_Value`, the `GetPropertyTime` and
+  `GetPropertyAuthenticationFactorFormat` callbacks and the
+  `Supported_Formats` array-length branch are removed: the stack serves those
+  properties now. The Device `Description` no longer says "Blocked Example".
+- Wire Tests: new `tests/credential_cov_test.py` (a card reaches a COV
+  subscriber as `simple-number32`; two cards in one second give two
+  notifications; a card is ignored while out of service; the key-driven part
+  runs on Linux/macOS). `tests/out_of_service_test.py` checks the Credential
+  Data Input's `Present_Value` write instead of reporting a `[KNOWN GAP]`.
+- README, TUTORIAL, TODO, AGENTS, docs/PICS.md, docs/objects.json and
+  tests/README describe the stack-held Credential Data Input; the Blocked
+  Example note is gone.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

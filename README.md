@@ -1,47 +1,14 @@
 # BACnet B-ACCR (Access Control Credential Reader) - C++ example
 
-> **Blocked Example.** The CAS BACnet Stack cannot yet do what a B-ACCR is for -
-> reporting the credential presented at a door, and pushing that report to
-> subscribers (ANSI/ASHRAE 135-2024 Annex L.7). One part of the stack is
-> missing from its public API: a way to report a credential's Format-Type
-> (stack #3934). Chipkin has not yet added it to the public API; contact
-> Chipkin if you need B-ACCR. What that means today:
->
-> - **Every read of Credential Data Input 1's `Present_Value` says "no
->   credential".** The stack wraps the application's OctetString callback as a
->   `BACnetAuthenticationFactor` with Format-Type `0` and Format-Class `0`.
->   Format-Type `0` is `UNDEFINED`, which clause 12.36.4 reserves for "there is
->   no current authentication factor value read by this object". The card bytes
->   ride along, but a conforming client must ignore them. The public API has
->   no way to report the real Format-Type (`simple-number32`, the one format
->   this reader lists in `Supported_Formats`).
-> - **Two card presentations in the same second produce one COV
->   notification, not two.** COV on a Credential Data Input is triggered by
->   `Update_Time`, and this example serves `Update_Time` from `time()`, which
->   has whole-second resolution (hundredths are always `0`). A second
->   presentation inside the same second does not change `Update_Time`. (Read
->   from the code, not yet shown by a Wire Test.)
-> - **While Credential Data Input 1 is out of service, its `Present_Value`
->   cannot be written.** Table 12-43 footnote 1 requires it to be writable then,
->   but the public API has no Set callback that carries a
->   `BACnetAuthenticationFactor`, so the write is refused
->   `write-access-denied`. The Wire Test `out_of_service_test.py` reports it as
->   a `[KNOWN GAP]`. (Its `Reliability` is writable while out of service.)
->
-> What it does today: a discoverable BACnet/IP device with the three sensor
-> objects, the Credential Data Input and the Network Port; ReadProperty;
-> WriteProperty of `Out_Of_Service`, and of the out-of-service values;
-> SubscribeCOV on Analog Input 1 and on the Credential Data Input; and
-> DeviceCommunicationControl. It reports **no** usable credential.
-
-A tutorial example showing how to implement as much of the BACnet **B-ACCR
-(Access Control Credential Reader)** device profile as the
-[CAS BACnet Stack](https://store.chipkin.com/services/stacks/bacnet-stack)
-supports today, in C++. It listens on **BACnet/IP (UDP 47808)**, answers
-**ReadProperty** and **WriteProperty** requests, is discoverable via
-**Who-Is / I-Am**, pushes its credential and sensor readings to subscribers
-with **SubscribeCOV** instead of making every client poll, and obeys
-**DeviceCommunicationControl**.
+A tutorial example showing how to implement the BACnet **B-ACCR (Access
+Control Credential Reader)** device profile in C++ using the
+[CAS BACnet Stack](https://store.chipkin.com/services/stacks/bacnet-stack).
+It listens on **BACnet/IP (UDP 47808)**, answers **ReadProperty** and
+**WriteProperty** requests, is discoverable via **Who-Is / I-Am**, pushes each
+card presented at its reader (and its sensor readings) to subscribers with
+**SubscribeCOV** instead of making every client poll, and obeys
+**DeviceCommunicationControl**. The card reader is
+[simulated](#what-is-simulated) with the arrow keys.
 
 **[Download a prebuilt binary](https://github.com/chipkin/BACnetProfileExample-B-ACCR-CPP/releases)**
 (Windows and Linux x64) - or build it yourself, see [Build](#build) below.
@@ -93,16 +60,17 @@ Device 389012  "Chipkin Example B-ACCR"   (Vendor 389 - Chipkin Automation Syste
     ├── Analog Input  1            "Bronze"    Present_Value  21.5    (REAL, degrees Celsius; read-only; COV-subscribable)
     ├── Binary Input  1            "Emerald"   Present_Value  inactive  (0 = inactive / 1 = active; read-only)
     ├── Multi-State Input 1        "Hot Pink"  Present_Value  1       (state, 1..3; read-only)
-    ├── Credential Data Input 1    "Flax"      Present_Value  (card 0x00A1B2C3)  (AuthenticationFactor; read-only; Update_Time COV-subscribable)
+    ├── Credential Data Input 1    "Flax"      Present_Value  the last card read (simple-number32)  (AuthenticationFactor; read-only; Update_Time COV-subscribable)
     └── Network Port 1             "Vermilion" the BACnet/IP port    (required on every device)
 ```
 
 `Out_Of_Service` is writable (DS-WP-B) on the four input objects (Bronze,
 Emerald, Hot Pink, Flax). While it is TRUE, the object's substitute value is
-writable too, as BACnet requires: `Present_Value` on Bronze, Emerald and Hot
-Pink, and `Reliability` on Flax (Flax's `Present_Value` cannot be written; see
-the Blocked Example note). **Credential Data Input 1 (Flax)** is the B-ACCR
-addition - the object that makes this a credential reader.
+writable too, as BACnet requires: `Present_Value` on all four, and
+`Reliability` on Flax. **Credential Data Input 1 (Flax)** is the B-ACCR
+addition - the object that makes this a credential reader. The stack holds it
+(`BACnetStack_AddCredentialDataInputObject`), and the example reports each card
+the reader reads with `BACnetStack_PushCredentialDataInputFactor`.
 
 ## The scenario: a door controller watches the reader for a presented card
 
@@ -114,9 +82,11 @@ each card presented at the door reaches it without polling:
    `Object_List`.
 2. **It subscribes (DS-COV-B, DS-ACCDI-B).** SubscribeCOV on Credential Data
    Input 1 "Flax" (the stack monitors its `Update_Time`): the initial
-   notification carries `Present_Value` and `Update_Time`. Each card
-   presented sends another notification. Today the `Present_Value` it carries
-   says "no credential" (the Blocked Example note).
+   notification carries `Present_Value` and `Update_Time`; before any card is
+   read, `Present_Value` is Format-Type `UNDEFINED` ("no credential",
+   cl. 12.36.4). Each card presented sends another notification, whose
+   `Present_Value` carries the card: Format-Type `simple-number32`,
+   Format-Class 0 and the card number's 4 octets.
 3. **A technician takes an input out of service (DS-WP-B)** with a
    WriteProperty of `Out_Of_Service`, and writes a substitute value; every COV
    subscriber is told, because the OUT_OF_SERVICE bit of `Status_Flags`
@@ -138,9 +108,9 @@ None of the simulation is BACnet code:
 - **The sensor values.** Analog Input 1 "Bronze" is moved by the up/down arrow
   keys; the other inputs are constants.
 - **The card presentation.** The same up/down keys simulate a new card at
-  Credential Data Input 1 "Flax": the card number goes up or down by one and
-  `Update_Time` becomes the current time. A real reader would do this from its
-  reader hardware.
+  Credential Data Input 1 "Flax": the card number (starting from `0x00A1B2C3`)
+  goes up or down by one and is pushed to the stack, which advances
+  `Update_Time`. A real reader would push what its reader hardware read.
 
 ### Communication control (DM-DCC-B)
 
@@ -157,9 +127,8 @@ on bacnetstack.com.
 
 ## What this example supports
 
-The example implements as much of the B-ACCR profile as the CAS BACnet Stack's
-public API supports today - and nothing more, which is the point of a profile
-example. Because this profile's BIBBs are a superset of the **B-GENERAL**
+The example implements exactly the capabilities below - and nothing more,
+which is the point of a profile example. Because this profile's BIBBs are a superset of the **B-GENERAL**
 baseline, a conformant device necessarily satisfies **B-GENERAL** too - that is
 subsumption, not a second claim.
 
@@ -172,7 +141,7 @@ These seven are what the B-ACCR profile requires.
 | [DS-RP-B](https://bacnetstack.com/documentation/bibbs/ds-rp-b/) | Data Sharing - ReadProperty - B | ✅ |
 | [DS-WP-B](https://bacnetstack.com/documentation/bibbs/ds-wp-b/) | Data Sharing - WriteProperty - B | ✅ |
 | [DS-COV-B](https://bacnetstack.com/documentation/bibbs/ds-cov-b/) | Data Sharing - COV - B | ✅ |
-| [DS-ACCDI-B](https://bacnetstack.com/documentation/bibbs/ds-accdi-b/) | Data Sharing - Access Credential Data Input - B | ✅ (the credential reads as "no credential": stack #3934) |
+| [DS-ACCDI-B](https://bacnetstack.com/documentation/bibbs/ds-accdi-b/) | Data Sharing - Access Credential Data Input - B | ✅ |
 | [DM-DDB-B](https://bacnetstack.com/documentation/bibbs/dm-ddb-b/) | Device Management - Dynamic Device Binding - B | ✅ |
 | [DM-DOB-B](https://bacnetstack.com/documentation/bibbs/dm-dob-b/) | Device Management - Dynamic Object Binding - B | ✅ |
 | [DM-DCC-B](https://bacnetstack.com/documentation/bibbs/dm-dcc-b/) | Device Management - DeviceCommunicationControl - B | ✅ |
@@ -182,7 +151,7 @@ These seven are what the B-ACCR profile requires.
 | Service | Notes |
 |---------|-------|
 | ReadProperty | Responds to property reads (DS-RP-B). |
-| WriteProperty | `Out_Of_Service` on the four input objects (DS-WP-B). While an object is out of service, also its substitute value: `Present_Value` on Analog, Binary and Multi-State Input 1, `Reliability` on Credential Data Input 1. Anything else is refused. |
+| WriteProperty | `Out_Of_Service` on the four input objects (DS-WP-B). While an object is out of service, also its substitute value: `Present_Value` on all four, and `Reliability` on Credential Data Input 1. Anything else is refused. |
 | SubscribeCOV | Confirmed and unconfirmed subscriptions to Analog Input 1's `Present_Value` (its `COV_Increment` is 1.0) and Credential Data Input 1's `Update_Time` (DS-COV-B); both notifications carry `Present_Value`. See [TUTORIAL.md](TUTORIAL.md#add-cov-to-a-new-property) for why the subscribed property differs per object type. |
 | DeviceCommunicationControl | `enable` and `disable-initiation`, with the `--dcc-password` password if one is set (DM-DCC-B). |
 | Who-Is / I-Am | Answers Who-Is with I-Am, and broadcasts an I-Am on start-up (DM-DDB-B). |
@@ -363,11 +332,13 @@ Use a BACnet client such as the
    `"Chipkin Example B-ACCR"`; `Protocol_Revision` returns `30`; `Description` returns the
    profile description string.
 4. **Read Credential Data Input 1** - ReadProperty `Present_Value` returns a
-   `BACnetAuthenticationFactor` whose Format-Type is `UNDEFINED` (0) - "no
-   credential", the Blocked Example gap above - with the current card ID in its
-   value field; `Supported_Formats` returns one entry
-   (`simple-number32`); `Update_Time` returns the wall-clock moment the card
-   last changed; `Reliability` returns `no-fault-detected`.
+   `BACnetAuthenticationFactor`: Format-Type `UNDEFINED` (0) with an empty value
+   until a card is read, then Format-Type `simple-number32` (4), Format-Class
+   0 and the card number (`00 A1 B2 C4` after one up arrow);
+   `Supported_Formats` returns one entry (`simple-number32`) and
+   `Supported_Format_Classes` one class (0); `Update_Time` returns a sequence
+   number that goes up by one with every card (0 before the first);
+   `Reliability` returns `no-fault-detected`.
 5. **SubscribeCOV on Analog Input 1** - subscribe (confirmed, then separately
    unconfirmed) to `Present_Value`. Confirm the **initial** notification
    arrives immediately, carrying `Present_Value` and `Status_Flags`. Press the
@@ -378,7 +349,8 @@ Use a BACnet client such as the
    (the property this object type's plain SubscribeCOV actually monitors) and
    confirm the **initial** notification carries `Present_Value` **and**
    `Update_Time`. Press up/down again and confirm a change notification for
-   the new card.
+   the new card, with Format-Type `simple-number32`. Two cards inside one
+   second send two notifications.
 7. **WriteProperty** `Out_Of_Service` = `true` on Analog Input 1; re-read it
    back as `true`. Now WriteProperty `Present_Value` = 30.0 on it: accepted,
    and it reads back 30.0 until `Out_Of_Service` is `false` again (BACnet
@@ -415,14 +387,13 @@ python tests\run_wire_tests.py --exe build\Release\BACnetExampleBACCR.exe   # Wi
 |---|---|
 | `discovery_test.py` | Every listed property of every object reads as a value |
 | `configuration_test.py` | `--deviceID` and `--deviceName` set the Device's identity; `--help` lists the options the example reads, `--dcc-password` among them |
-| `out_of_service_test.py` | While an input is out of service its `Present_Value` (`Reliability` on the Credential Data Input) is writable, and not before |
+| `out_of_service_test.py` | While an input is out of service its `Present_Value` (and `Reliability` on the Credential Data Input) is writable, and not before |
 | `out_of_service_cov_test.py` | An `Out_Of_Service` write notifies the object's COV subscribers, after the SimpleACK |
+| `credential_cov_test.py` | A card presented at the reader reaches a COV subscriber as `simple-number32`, each card with its own notification (the keys part runs on Linux/macOS) |
 | `dcc_test.py` | Started with `--dcc-password olive`: DeviceCommunicationControl with a wrong or missing password is refused SECURITY / `password-failure`; with the right one, `disable-initiation` stops COV notifications and `enable` resumes them |
 
 It ends with `ALL WIRE TESTS PASSED` (exit 0). CI runs it on Linux after the
-smoke test. [tests/README.md](tests/README.md) says what each check proves. It
-does not test reporting a credential: its Format-Type cannot be reported yet
-(see the Blocked Example note at the top).
+smoke test. [tests/README.md](tests/README.md) says what each check proves.
 
 ## The BACnet profile example series
 
@@ -480,7 +451,7 @@ There is one example repository per standardized device profile in ASHRAE 135-20
 |---|---|---|---|---|---|---|
 | [**B-BBMD**](https://bacnetstack.com/documentation/profiles/b-bbmd/) Broadcast Management Device | [B-BBMD-CPP](https://github.com/chipkin/BACnetProfileExample-B-BBMD-CPP) | Ask | Ask | Ask | Ask | Ask |
 | [**B-ACDC**](https://bacnetstack.com/documentation/profiles/b-acdc/) Access Control Door Controller | [B-ACDC-CPP](https://github.com/chipkin/BACnetProfileExample-B-ACDC-CPP) | Ask | Ask | Ask | Ask | Ask |
-| [**B-ACCR**](https://bacnetstack.com/documentation/profiles/b-accr/) Access Control Credential Reader | [B-ACCR-CPP](https://github.com/chipkin/BACnetProfileExample-B-ACCR-CPP) ⛔ blocked on stack #3934 | Ask | Ask | Ask | Ask | Ask |
+| [**B-ACCR**](https://bacnetstack.com/documentation/profiles/b-accr/) Access Control Credential Reader | [B-ACCR-CPP](https://github.com/chipkin/BACnetProfileExample-B-ACCR-CPP) | Ask | Ask | Ask | Ask | Ask |
 | [**B-RTR**](https://bacnetstack.com/documentation/profiles/b-rtr/) Router | [B-RTR-CPP](https://github.com/chipkin/BACnetProfileExample-B-RTR-CPP) | Ask | Ask | Ask | Ask | Ask |
 | [**B-GW**](https://bacnetstack.com/documentation/profiles/b-gw/) Gateway | [B-GW-CPP](https://github.com/chipkin/BACnetProfileExample-B-GW-CPP) | Ask | Ask | Ask | Ask | Ask |
 | [**B-DAP**](https://bacnetstack.com/documentation/profiles/b-dap/) Device Address Proxy | [B-DAP-CPP](https://github.com/chipkin/BACnetProfileExample-B-DAP-CPP) ⛔ blocked on stack #2032 | Ask | Ask | Ask | Ask | Ask |

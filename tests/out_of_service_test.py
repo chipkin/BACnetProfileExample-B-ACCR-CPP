@@ -17,8 +17,9 @@ TRUE". For each of the four input objects:
        refused VALUE_OUT_OF_RANGE
     3. WriteProperty Out_Of_Service FALSE, and Present_Value tracks the input again
 
-The Credential Data Input's Present_Value (a BACnetAuthenticationFactor) has no callback on
-the stack's public API to carry the write, so that one check is a [KNOWN GAP] (TODO.md).
+The Credential Data Input's Present_Value (a BACnetAuthenticationFactor) is held by the
+stack (BACnetStack_AddCredentialDataInputObject), which takes that write itself: refused in
+service, accepted out of service and read back with its Format-Type.
 
 Exit code 0 = every check passed.
 """
@@ -30,7 +31,8 @@ sys.path.insert(0, str(REPOSITORY))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import wiretest  # noqa: E402  (the vendored harness at the repository root)
-from wiretest import codec, known_gap, record, summary  # noqa: E402
+from wiretest import codec, record, summary  # noqa: E402
+from credential_cov_test import authentication_factor  # noqa: E402
 from discovery_test import parser  # noqa: E402  (this example's options)
 
 PRESENT_VALUE, OUT_OF_SERVICE, RELIABILITY = 85, 81, 103
@@ -46,6 +48,11 @@ CASES = [
     ("Credential Data Input 1", OBJECT_TYPE_CREDENTIAL_DATA_INPUT, RELIABILITY, codec.application_enumerated(7), 7, 0),
 ]
 PROPERTY_NAMES = {PRESENT_VALUE: "Present_Value", RELIABILITY: "Reliability"}
+# A simple-number32 card (format type 4, class 0, 4 octets): the BACnetAuthenticationFactor
+# SEQUENCE's fields, which WriteProperty carries inside its [3] value tag.
+WRITTEN_CARD = (4, 0, bytes.fromhex("00A1B2C4"))
+FACTOR = (codec.context_unsigned(0, WRITTEN_CARD[0]) + codec.context_unsigned(1, WRITTEN_CARD[1])
+          + codec.context_octet_string(2, WRITTEN_CARD[2]))
 
 
 def write(client, port, object_type, property_identifier, octets):
@@ -62,6 +69,10 @@ def main():
             refused = write(client, args.port, object_type, property_identifier, octets)
             record(f"{label}: in service, a write of {name} is refused WRITE_ACCESS_DENIED",
                    refused.error == (ERROR_CLASS_PROPERTY, ERROR_CODE_WRITE_ACCESS_DENIED), refused.describe())
+            if object_type == OBJECT_TYPE_CREDENTIAL_DATA_INPUT:
+                refused = write(client, args.port, object_type, PRESENT_VALUE, FACTOR)
+                record(f"{label}: in service, a write of Present_Value is refused WRITE_ACCESS_DENIED",
+                       refused.error == (ERROR_CLASS_PROPERTY, ERROR_CODE_WRITE_ACCESS_DENIED), refused.describe())
             out = write(client, args.port, object_type, OUT_OF_SERVICE, codec.application_boolean(True))
             accepted = write(client, args.port, object_type, property_identifier, octets)
             read = client.read_property(args.port, object_type, 1, property_identifier, timeout=2.0)
@@ -74,15 +85,11 @@ def main():
                        "VALUE_OUT_OF_RANGE", too_big.error == (ERROR_CLASS_PROPERTY, ERROR_CODE_VALUE_OUT_OF_RANGE),
                        too_big.describe())
             if object_type == OBJECT_TYPE_CREDENTIAL_DATA_INPUT:
-                factor = (codec.opening(0) + codec.context_unsigned(0, 4) + codec.context_unsigned(1, 0)
-                          + codec.context_octet_string(2, bytes.fromhex("00A1B2C4")) + codec.closing(0))
-                # Present_Value is a SEQUENCE; WriteProperty carries it inside the [3] value tag.
-                pv = client.request(lambda invoke_id: bytes([0x00, 0x05, invoke_id, 0x0F])
-                                    + codec.context_object_id(0, object_type, 1) + codec.context_unsigned(1, PRESENT_VALUE)
-                                    + codec.opening(3) + factor[1:-1] + codec.closing(3), args.port, timeout=2.0)
-                known_gap(f"{label}: out of service, Present_Value (BACnetAuthenticationFactor) is writable",
-                          pv.ok, f"{pv.describe()}: the stack's public API has no callback to carry the "
-                          "write (TODO.md)")
+                accepted = write(client, args.port, object_type, PRESENT_VALUE, FACTOR)
+                read = client.read_property(args.port, object_type, 1, PRESENT_VALUE, timeout=2.0)
+                record(f"{label}: out of service, Present_Value {{simple-number32, class 0, 00A1B2C4}} is written "
+                       "and reads back", accepted.ok and authentication_factor(read.value_octets) == WRITTEN_CARD,
+                       f"{accepted.describe()}; read {authentication_factor(read.value_octets)}")
             back = write(client, args.port, object_type, OUT_OF_SERVICE, codec.application_boolean(False))
             read = client.read_property(args.port, object_type, 1, property_identifier, timeout=2.0)
             record(f"{label}: Out_Of_Service FALSE, and {name} reads the input's own value ({live}) again",
