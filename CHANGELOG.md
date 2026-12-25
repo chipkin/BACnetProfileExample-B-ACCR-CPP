@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated to CAS BACnet Stack 6.x `1cafa459` (6.4.0, 2026-12-25); no example code
+  changed. The PICS Firmware Revision is now 6.4.0.0.
+- **VeriBACnet project** refreshed on stack 6.4.0: 84 tests selected, was 75. The run on 2026-12-25 (VeriBACnet 0.22.0, unattended): 63 PASS, 21 SKIP, 0 FAIL.
+  `tests/veribacnet/RESULTS.md` still describes an earlier run.
 - **No longer a Blocked Example.** Credential Data Input 1 uses the stack's
   Credential Data Input API (CAS BACnet Stack 6.2.0 and later, stack #3934):
   `BACnetStack_AddCredentialDataInputObject` makes the stack hold the object,
