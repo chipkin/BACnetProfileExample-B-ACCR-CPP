@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-10T01:26:05.938Z",
+  "capturedAt": "2026-12-25T21:39:54.188Z",
   "derivedBibbs": [
     "DM-DCC-B",
     "DM-DDB-B",
@@ -19,7 +19,7 @@
   },
   "identity": {
     "applicationSoftwareVersion": "1.2.0",
-    "firmwareRevision": "6.3.0.0",
+    "firmwareRevision": "6.4.0.0",
     "modelName": "CAS BACnet Stack Example - B-ACCR",
     "objectName": "Chipkin Example B-ACCR",
     "protocolRevision": 30,
@@ -239,7 +239,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). Blocked Example: no credential Format-Type (stack #3934). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: a Credential Data Input pushed to subscribers with SubscribeCOV."
+            "value": "Chipkin CAS BACnet Stack example - B-ACCR (Access Control Credential Reader). DS-RP-B, DS-WP-B, DS-COV-B, DS-ACCDI-B, DM-DCC-B: each card read by a Credential Data Input is pushed to subscribers with SubscribeCOV."
           }
         },
         "deviceAddressBinding": {
@@ -253,7 +253,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.3.0.0"
+            "value": "6.4.0.0"
           }
         },
         "maxApduLengthAccepted": {
@@ -690,7 +690,7 @@
                 "value": 0
               },
               {
-                "hex": "00a1b2c3",
+                "hex": "",
                 "tag": "octetString"
               }
             ]
@@ -716,6 +716,13 @@
             ]
           }
         },
+        "supportedFormatClasses": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 0
+          }
+        },
         "supportedFormats": {
           "status": "ok",
           "value": {
@@ -725,6 +732,14 @@
                 "name": "simpleNumber32",
                 "tag": "enumerated",
                 "value": 4
+              },
+              {
+                "tag": "unsignedInt",
+                "value": 0
+              },
+              {
+                "tag": "unsignedInt",
+                "value": 0
               }
             ]
           }
@@ -732,13 +747,8 @@
         "updateTime": {
           "status": "ok",
           "value": {
-            "tag": "time",
-            "value": {
-              "hour": 18,
-              "hundredths": 0,
-              "minute": 26,
-              "second": 2
-            }
+            "tag": "unsignedInt",
+            "value": 0
           }
         }
       },
@@ -748,7 +758,8 @@
         "reliability",
         "statusFlags",
         "updateTime",
-        "supportedFormats"
+        "supportedFormats",
+        "supportedFormatClasses"
       ]
     },
     {
